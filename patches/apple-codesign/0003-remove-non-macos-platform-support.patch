@@ -1,0 +1,1772 @@
+From: Jonathan Leroy
+Subject: [PATCH] Remove support for platforms other than macOS
+
+This fork only runs on macOS (Apple Silicon):
+- remove the Windows certificate store integration (windows module,
+  windows-store-* commands and arguments, Windows dependencies)
+- make the macOS keychain integration and Security framework
+  dependencies unconditional
+- drop the #[cfg(unix)] conditions of the 0o755 permissions patch
+- integration tests: always install coreutils with cargo install and
+  drop the Linux/Windows artifact downloads and Windows special cases
+---
+ Cargo.toml                                         |   38 -
+ src/bundle_signing.rs                              |    2 
+ src/cli/certificate_source.rs                      |  106 ---
+ src/cli/config.rs                                  |   26 -
+ src/cli/mod.rs                                     |  112 ---
+ src/error.rs                                       |    4 
+ src/lib.rs                                         |    9 
+ src/plist_der.rs                                   |    1 
+ src/signing.rs                                     |    1 
+ src/windows.rs                                     |  661 --------------------
+ tests/cli_tests.rs                                 |  216 +------
+ tests/cmd/analyze-certificate.trycmd               |   12 
+ tests/cmd/generate-csr.trycmd                      |   12 
+ tests/cmd/help.trycmd                              |    8 
+ tests/cmd/remote-sign.trycmd                       |   12 
+ tests/cmd/sign.trycmd                              |   18 -
+ tests/cmd/smartcard-import.trycmd                  |   12 
+ .../windows-store-export-certificate-chain.trycmd  |   40 -
+ tests/cmd/windows-store-print-certificates.trycmd  |   34 -
+ 19 files changed, 49 insertions(+), 1275 deletions(-)
+
+diff --git a/Cargo.toml b/Cargo.toml
+index dcdf45b..028ddeb 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -250,6 +250,14 @@ version = "0.9.10"
+ [dependencies.scroll]
+ version = "0.13.0"
+ 
++[dependencies.security-framework]
++version = "3.7.0"
++features = ["OSX_10_12"]
++
++[dependencies.security-framework-sys]
++version = "2.17.0"
++features = ["OSX_10_12"]
++
+ [dependencies.semver]
+ version = "1.0.28"
+ 
+@@ -330,39 +338,9 @@ default-features = false
+ [dependencies.zip_structs]
+ version = "0.2.1"
+ 
+-[dev-dependencies.flate2]
+-version = "1.1.9"
+-
+ [dev-dependencies.indoc]
+ version = "2.0.7"
+ 
+-[dev-dependencies.simple-file-manifest]
+-version = "0.11.0"
+-
+-[dev-dependencies.tar]
+-version = "0.4.46"
+-
+ [dev-dependencies.trycmd-indygreg-fork]
+ version = "0.14.20"
+ 
+-[dev-dependencies.zip]
+-version = "7.2.0"
+-default-features = false
+-
+-[target.'cfg(target_os = "macos")'.dependencies.security-framework]
+-version = "3.7.0"
+-features = ["OSX_10_12"]
+-
+-[target.'cfg(target_os = "macos")'.dependencies.security-framework-sys]
+-version = "2.17.0"
+-features = ["OSX_10_12"]
+-
+-[target.'cfg(target_os = "windows")'.dependencies.widestring]
+-version = "1.2.1"
+-
+-[target.'cfg(target_os = "windows")'.dependencies.windows-sys]
+-version = "0.61.2"
+-features = [
+-    "Win32_Foundation",
+-    "Win32_Security_Cryptography",
+-]
+diff --git a/src/bundle_signing.rs b/src/bundle_signing.rs
+index b6e3e86..ac1d286 100644
+--- a/src/bundle_signing.rs
++++ b/src/bundle_signing.rs
+@@ -469,7 +469,6 @@ impl<'a, 'key> BundleSigningContext<'a, 'key> {
+     ) -> Result<(PathBuf, SignedMachOInfo), AppleCodesignError> {
+         warn!("signing Mach-O file {}", bundle_rel_path.display());
+ 
+-        #[cfg(unix)]
+         {
+             use std::os::unix::fs::PermissionsExt;
+             let mut perms = std::fs::metadata(source_path)?.permissions();
+@@ -726,7 +725,6 @@ impl SingleBundleSigner {
+         if let Some(exe) = main_exe {
+             warn!("signing main executable {}", exe.relative_path().display());
+ 
+-            #[cfg(unix)]
+             {
+                 use std::os::unix::fs::PermissionsExt;
+                 let mut perms = std::fs::metadata(exe.absolute_path())?.permissions();
+diff --git a/src/cli/certificate_source.rs b/src/cli/certificate_source.rs
+index b7d30c0..8b5c527 100644
+--- a/src/cli/certificate_source.rs
++++ b/src/cli/certificate_source.rs
+@@ -34,12 +34,8 @@ use {
+     cryptoki::context::{CInitializeArgs, CInitializeFlags, Pkcs11},
+ };
+ 
+-#[cfg(target_os = "macos")]
+ use crate::macos::{keychain_find_code_signing_certificates, KeychainDomain};
+ 
+-#[cfg(target_os = "windows")]
+-use crate::windows::{windows_store_find_code_signing_certificates, StoreName};
+-
+ /// Represents a set of keys and certificates.
+ #[derive(Default)]
+ 
+@@ -211,12 +207,12 @@ impl KeySource for SmartcardSigningKey {
+ #[derive(Args, Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+ #[serde(deny_unknown_fields)]
+ pub struct MacosKeychainSigningKey {
+-    /// (macOS only) Keychain domain to operate on
++    /// Keychain domain to operate on
+     #[arg(long = "keychain-domain", group = "keychain", value_parser = crate::cli::KEYCHAIN_DOMAINS, value_name = "DOMAIN")]
+     #[serde(default)]
+     pub domains: Vec<String>,
+ 
+-    /// (macOS only) SHA-256 fingerprint of certificate in Keychain to use
++    /// SHA-256 fingerprint of certificate in Keychain to use
+     #[arg(
+         long = "keychain-fingerprint",
+         group = "keychain",
+@@ -226,7 +222,6 @@ pub struct MacosKeychainSigningKey {
+ }
+ 
+ impl KeySource for MacosKeychainSigningKey {
+-    #[cfg(target_os = "macos")]
+     fn resolve_certificates(&self) -> Result<SigningCertificates, AppleCodesignError> {
+         // No arguments pertinent to keychains. Don't even speak to the
+         // keychain API since this could only error.
+@@ -271,91 +266,6 @@ impl KeySource for MacosKeychainSigningKey {
+ 
+         Ok(res)
+     }
+-
+-    #[cfg(not(target_os = "macos"))]
+-    fn resolve_certificates(&self) -> Result<SigningCertificates, AppleCodesignError> {
+-        if !self.domains.is_empty() || self.sha256_fingerprint.is_some() {
+-            error!(
+-                "--keychain* arguments only supported on macOS and will be ignored on this platform"
+-            );
+-        }
+-
+-        Ok(Default::default())
+-    }
+-}
+-
+-#[derive(Args, Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+-#[serde(deny_unknown_fields)]
+-pub struct WindowsStoreSigningKey {
+-    /// (Windows only) Windows Store to operate on
+-    #[arg(long = "windows-store-name", value_parser = crate::cli::WINDOWS_STORE_NAMES, value_name = "STORE")]
+-    pub stores: Vec<String>,
+-
+-    /// (Windows only) SHA-1 fingerprint of certificate in Windows Store to use
+-    #[arg(
+-        long = "windows-store-sha1-fingerprint",
+-        value_name = "SHA1 FINGERPRINT"
+-    )]
+-    pub sha1_fingerprint: Option<String>,
+-}
+-
+-impl KeySource for WindowsStoreSigningKey {
+-    #[cfg(target_os = "windows")]
+-    fn resolve_certificates(&self) -> Result<SigningCertificates, AppleCodesignError> {
+-        // No arguments pertinent to store. Don't even speak to the
+-        // Windows API since this could only error.
+-        if self.stores.is_empty() && self.sha1_fingerprint.is_none() {
+-            return Ok(Default::default());
+-        }
+-
+-        // Collect all the store names to search.
+-        let stores = if self.stores.is_empty() {
+-            vec!["user".to_string()]
+-        } else {
+-            self.stores.clone()
+-        };
+-
+-        let stores = stores
+-            .into_iter()
+-            .map(|store| {
+-                StoreName::try_from(store.as_str())
+-                    .expect("clap should have validated store name values")
+-            })
+-            .collect::<Vec<_>>();
+-
+-        // Now iterate all the stores and try to find requested certificates.
+-        let mut res = SigningCertificates::default();
+-
+-        for store in stores {
+-            for cert in windows_store_find_code_signing_certificates(store)? {
+-                let matches = if let Some(wanted_fingerprint) = &self.sha1_fingerprint {
+-                    let got_fingerprint = hex::encode(cert.sha1_fingerprint()?.as_ref());
+-
+-                    wanted_fingerprint.to_ascii_lowercase() == got_fingerprint.to_ascii_lowercase()
+-                } else {
+-                    false
+-                };
+-
+-                if matches {
+-                    res.certs.push(cert.as_captured_x509_certificate());
+-                    res.keys.push(Box::new(cert));
+-                }
+-            }
+-        }
+-
+-        Ok(res)
+-    }
+-
+-    #[cfg(not(target_os = "windows"))]
+-    fn resolve_certificates(&self) -> Result<SigningCertificates, AppleCodesignError> {
+-        if !self.stores.is_empty() || self.sha1_fingerprint.is_some() {
+-            error!(
+-                "--windows-store* arguments only supported on Windows and will be ignored on this platform"
+-            );
+-        }
+-
+-        Ok(Default::default())
+-    }
+ }
+ 
+ #[derive(Args, Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+@@ -624,14 +534,6 @@ pub struct CertificateSource {
+     )]
+     pub macos_keychain_key: Option<MacosKeychainSigningKey>,
+ 
+-    #[command(flatten)]
+-    #[serde(
+-        default,
+-        rename = "windows_store",
+-        skip_serializing_if = "Option::is_none"
+-    )]
+-    pub windows_store_key: Option<WindowsStoreSigningKey>,
+-
+     #[command(flatten)]
+     #[serde(default, rename = "pem", skip_serializing_if = "Option::is_none")]
+     pub pem_path_key: Option<PemSigningKey>,
+@@ -672,10 +574,6 @@ impl CertificateSource {
+             res.push(key as &dyn KeySource);
+         }
+ 
+-        if let Some(key) = &self.windows_store_key {
+-            res.push(key as &dyn KeySource);
+-        }
+-
+         if let Some(key) = &self.pem_path_key {
+             res.push(key as &dyn KeySource);
+         }
+diff --git a/src/cli/config.rs b/src/cli/config.rs
+index 6c6c88b..ad32842 100644
+--- a/src/cli/config.rs
++++ b/src/cli/config.rs
+@@ -162,7 +162,7 @@ mod test {
+     use {
+         crate::cli::certificate_source::{
+             MacosKeychainSigningKey, P12SigningKey, PemSigningKey, RemoteSigningKey,
+-            SmartcardSigningKey, WindowsStoreSigningKey,
++            SmartcardSigningKey,
+         },
+         std::path::PathBuf,
+     };
+@@ -379,30 +379,6 @@ mod test {
+         );
+     }
+ 
+-    #[test]
+-    fn windows_store() {
+-        assert_eq!(
+-            ConfigBuilder::default()
+-                .toml_string(
+-                    r#"
+-                [default.sign]
+-                signer.windows_store = { stores = ["user"], sha1_fingerprint = "DEADBEEF" }
+-                "#
+-                )
+-                .config()
+-                .unwrap()
+-                .sign
+-                .signer,
+-            CertificateSource {
+-                windows_store_key: Some(WindowsStoreSigningKey {
+-                    stores: vec!["user".into()],
+-                    sha1_fingerprint: Some("DEADBEEF".into()),
+-                }),
+-                ..Default::default()
+-            }
+-        );
+-    }
+-
+     #[test]
+     fn paths_toml() {
+         assert_eq!(
+diff --git a/src/cli/mod.rs b/src/cli/mod.rs
+index 80f7a02..bbb87ba 100644
+--- a/src/cli/mod.rs
++++ b/src/cli/mod.rs
+@@ -53,18 +53,11 @@ use {
+     yubikey::{PinPolicy, TouchPolicy},
+ };
+ 
+-#[cfg(target_os = "macos")]
+ use crate::macos::{
+     keychain_find_code_signing_certificates, macos_keychain_find_certificate_chain, KeychainDomain,
+ };
+ 
+-#[cfg(target_os = "windows")]
+-use crate::windows::{
+-    windows_store_find_certificate_chain, windows_store_find_code_signing_certificates, StoreName,
+-};
+-
+ pub const KEYCHAIN_DOMAINS: [&str; 4] = ["user", "system", "common", "dynamic"];
+-pub const WINDOWS_STORE_NAMES: [&str; 3] = ["user", "machine", "service"];
+ 
+ const APPLE_TIMESTAMP_URL: &str = "http://timestamp.apple.com/ts01";
+ 
+@@ -657,7 +650,6 @@ struct KeychainExportCertificateChain {
+ }
+ 
+ impl CliCommand for KeychainExportCertificateChain {
+-    #[cfg(target_os = "macos")]
+     fn run(&self, _context: &Context) -> Result<(), AppleCodesignError> {
+         let domain = KeychainDomain::try_from(self.domain.as_str())
+             .expect("clap should have validated domain values");
+@@ -688,13 +680,6 @@ impl CliCommand for KeychainExportCertificateChain {
+ 
+         Ok(())
+     }
+-
+-    #[cfg(not(target_os = "macos"))]
+-    fn run(&self, _context: &Context) -> Result<(), AppleCodesignError> {
+-        Err(AppleCodesignError::CliGeneralError(
+-            "macOS Keychain export only supported on macOS".to_string(),
+-        ))
+-    }
+ }
+ 
+ #[derive(Parser)]
+@@ -705,7 +690,6 @@ struct KeychainPrintCertificates {
+ }
+ 
+ impl CliCommand for KeychainPrintCertificates {
+-    #[cfg(target_os = "macos")]
+     fn run(&self, _context: &Context) -> Result<(), AppleCodesignError> {
+         let domain = KeychainDomain::try_from(self.domain.as_str())
+             .expect("clap should have validated domain values");
+@@ -721,13 +705,6 @@ impl CliCommand for KeychainPrintCertificates {
+ 
+         Ok(())
+     }
+-
+-    #[cfg(not(target_os = "macos"))]
+-    fn run(&self, _context: &Context) -> Result<(), AppleCodesignError> {
+-        Err(AppleCodesignError::CliGeneralError(
+-            "macOS Keychain integration supported on macOS".to_string(),
+-        ))
+-    }
+ }
+ 
+ #[derive(Parser)]
+@@ -1822,81 +1799,6 @@ impl CliCommand for Verify {
+     }
+ }
+ 
+-#[derive(Parser)]
+-struct WindowsStoreExportCertificateChain {
+-    /// Windows Store to operate on
+-    #[arg(long, value_parser = WINDOWS_STORE_NAMES, default_value = "user", value_name = "STORE")]
+-    windows_store_name: String,
+-
+-    /// Print only the issuing certificate chain, not the subject certificate
+-    #[arg(long)]
+-    no_print_self: bool,
+-
+-    /// SHA-1 thumbprint of code signing certificate to find and whose CA chain to export
+-    #[arg(long)]
+-    thumbprint: String,
+-}
+-
+-impl CliCommand for WindowsStoreExportCertificateChain {
+-    #[cfg(target_os = "windows")]
+-    fn run(&self, _context: &Context) -> Result<(), AppleCodesignError> {
+-        let store_name = StoreName::try_from(self.windows_store_name.as_str())
+-            .expect("clap should have validated store name values");
+-
+-        let certs = windows_store_find_certificate_chain(store_name, &self.thumbprint)?;
+-
+-        for (i, cert) in certs.iter().enumerate() {
+-            if self.no_print_self && i == 0 {
+-                continue;
+-            }
+-
+-            print!("{}", cert.encode_pem());
+-        }
+-
+-        Ok(())
+-    }
+-
+-    #[cfg(not(target_os = "windows"))]
+-    fn run(&self, _context: &Context) -> Result<(), AppleCodesignError> {
+-        Err(AppleCodesignError::CliGeneralError(
+-            "Windows Store export only supported on Windows".to_string(),
+-        ))
+-    }
+-}
+-
+-#[derive(Parser)]
+-struct WindowsStorePrintCertificates {
+-    /// Windows Store name to operate on
+-    #[arg(long, value_parser = WINDOWS_STORE_NAMES, default_value = "user", value_name = "STORE")]
+-    windows_store_name: String,
+-}
+-
+-impl CliCommand for WindowsStorePrintCertificates {
+-    #[cfg(target_os = "windows")]
+-    fn run(&self, _context: &Context) -> Result<(), AppleCodesignError> {
+-        let store_name = StoreName::try_from(self.windows_store_name.as_str())
+-            .expect("clap should have validated store name values");
+-
+-        let certs = windows_store_find_code_signing_certificates(store_name)?;
+-
+-        for (i, cert) in certs.into_iter().enumerate() {
+-            println!("# Certificate {}", i);
+-            println!();
+-            print_certificate_info(&cert)?;
+-            println!();
+-        }
+-
+-        Ok(())
+-    }
+-
+-    #[cfg(not(target_os = "windows"))]
+-    fn run(&self, _context: &Context) -> Result<(), AppleCodesignError> {
+-        Err(AppleCodesignError::CliGeneralError(
+-            "Windows Store integration only supported on Windows".to_string(),
+-        ))
+-    }
+-}
+-
+ #[derive(Parser)]
+ struct X509Oids {}
+ 
+@@ -2274,11 +2176,7 @@ enum Subcommands {
+     /// * The --certificate-der-file argument defines paths to files containing DER
+     ///   encoded certificate/key data.
+     /// * The --keychain-domain and --keychain-fingerprint arguments can be used to
+-    ///   load code signing certificates from macOS keychains. These arguments are
+-    ///   ignored on non-macOS platforms.
+-    /// * The --windows-store-name and --windows-store-cert-fingerprint arguments can be used to
+-    ///   load code signing certificates from the Windows store. These arguments are
+-    ///   ignored on non-Windows platforms.
++    ///   load code signing certificates from macOS keychains.
+     /// * The --smartcard-slot argument defines the name of a slot in a connected
+     ///   smartcard device to read from. `9c` is common.
+     /// * Arguments beginning with --remote activate *remote signing mode* and can
+@@ -2374,12 +2272,6 @@ enum Subcommands {
+     /// Verifies code signature data
+     Verify(Verify),
+ 
+-    /// Export CA certificates from the Windows Store
+-    WindowsStoreExportCertificateChain(WindowsStoreExportCertificateChain),
+-
+-    /// Print information about certificates in the Windows Store
+-    WindowsStorePrintCertificates(WindowsStorePrintCertificates),
+-
+     /// Print information about X.509 OIDs related to Apple code signing
+     X509Oids(X509Oids),
+ }
+@@ -2421,8 +2313,6 @@ impl Subcommands {
+             Subcommands::SmartcardScan(c) => c,
+             Subcommands::Staple(c) => c,
+             Subcommands::Verify(c) => c,
+-            Subcommands::WindowsStoreExportCertificateChain(c) => c,
+-            Subcommands::WindowsStorePrintCertificates(c) => c,
+             Subcommands::X509Oids(c) => c,
+         }
+     }
+diff --git a/src/error.rs b/src/error.rs
+index df22909..198c503 100644
+--- a/src/error.rs
++++ b/src/error.rs
+@@ -228,16 +228,12 @@ pub enum AppleCodesignError {
+     #[error("error parsing PFX data: {0}")]
+     PfxParseError(String),
+ 
+-    #[cfg(target_os = "macos")]
+     #[error("SecurityFramework error: {0}")]
+     SecurityFramework(#[from] security_framework::base::Error),
+ 
+     #[error("error interfacing with macOS keychain: {0}")]
+     KeychainError(String),
+ 
+-    #[error("error interfacing with Windows certificate store: {0}")]
+-    WindowsStoreError(String),
+-
+     #[error("failed to find certificate satisfying requirements: {0}")]
+     CertificateNotFound(String),
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index fc0d4b1..6c48129 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -6,10 +6,7 @@
+ //!
+ //! This crate implements application code signing for Apple operating systems
+ //! (like macOS and iOS). A goal of this crate is to serve as a stand-in
+-//! replacement for Apple's `codesign` (and similar tools) without a dependency
+-//! on an Apple hardware device or operating system: you should be able to
+-//! sign and release Apple binaries from Linux, Windows, or other non-Apple
+-//! environments if you want to.
++//! replacement for Apple's `codesign` (and similar tools).
+ //!
+ //! Apple code signing is complex and there are likely several areas where
+ //! this crate and Apple's implementations don't align. It is highly recommended
+@@ -135,10 +132,8 @@ pub use error::*;
+ mod macho;
+ pub use macho::*;
+ pub mod macho_builder;
+-#[cfg(target_os = "macos")]
+ #[allow(non_upper_case_globals)]
+ mod macos;
+-#[cfg(target_os = "macos")]
+ pub use macos::*;
+ mod macho_signing;
+ pub use macho_signing::*;
+@@ -163,8 +158,6 @@ pub mod stapling;
+ pub mod ticket_lookup;
+ mod verify;
+ pub use verify::*;
+-#[cfg(target_os = "windows")]
+-pub mod windows;
+ #[cfg(feature = "yubikey")]
+ pub mod yubikey;
+ 
+diff --git a/src/plist_der.rs b/src/plist_der.rs
+index 5420798..1b6cb6f 100644
+--- a/src/plist_der.rs
++++ b/src/plist_der.rs
+@@ -487,7 +487,6 @@ mod test {
+     // This test is failing in CI. Older versions of macOS / codesign likely have
+     // a different DER encoding mechanism.
+     // #[test]
+-    #[cfg(target_os = "macos")]
+     #[allow(unused)]
+     fn apple_der_entitlements_encoding() -> Result<()> {
+         // `codesign` prints "unknown exception" if we attempt to serialize a plist where
+diff --git a/src/signing.rs b/src/signing.rs
+index 6ea511b..2aca91d 100644
+--- a/src/signing.rs
++++ b/src/signing.rs
+@@ -67,7 +67,6 @@ impl<'key> UnifiedSigner<'key> {
+ 
+         warn!("signing {} as a Mach-O binary", input_path.display());
+ 
+-        #[cfg(unix)]
+         {
+             use std::os::unix::fs::PermissionsExt;
+             let mut perms = std::fs::metadata(input_path)?.permissions();
+diff --git a/src/windows.rs b/a/src/windows.rs
+deleted file mode 100644
+index 962ce3a..0000000
+--- a/src/windows.rs
++++ /dev/null
+@@ -1,661 +0,0 @@
+-// This Source Code Form is subject to the terms of the Mozilla Public
+-// License, v. 2.0. If a copy of the MPL was not distributed with this
+-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-
+-//! Functionality that only works on Windows.
+-
+-use {
+-    crate::{
+-        certificate::AppleCertificate,
+-        cryptography::PrivateKey,
+-        error::AppleCodesignError,
+-        remote_signing::{session_negotiation::PublicKeyPeerDecrypt, RemoteSignError},
+-    },
+-    bytes::Bytes,
+-    log::{error, info, warn},
+-    signature::Signer,
+-    std::ops::Deref,
+-    std::ptr,
+-    std::slice,
+-    widestring::U16CString,
+-    windows_sys::{
+-        core::BOOL,
+-        Win32::{Foundation::GetLastError, Security::Cryptography::*},
+-    },
+-    x509_certificate::{
+-        CapturedX509Certificate, EcdsaCurve, KeyAlgorithm, KeyInfoSigner, Sign, Signature,
+-        SignatureAlgorithm, X509CertificateError,
+-    },
+-    zeroize::Zeroizing,
+-};
+-
+-// A wrapper around GetLastError.
+-fn get_last_error() -> u32 {
+-    unsafe { GetLastError() }
+-}
+-
+-/// A wrapper around [CERT_OPEN_STORE_FLAGS] so we can use crate local types.
+-#[derive(Clone, Copy, Debug)]
+-pub enum StoreName {
+-    CurrentUser,
+-    LocalMachine,
+-    CurrentService,
+-}
+-
+-impl From<StoreName> for CERT_OPEN_STORE_FLAGS {
+-    fn from(v: StoreName) -> Self {
+-        match v {
+-            StoreName::CurrentUser => {
+-                CERT_SYSTEM_STORE_CURRENT_USER_ID << CERT_SYSTEM_STORE_LOCATION_SHIFT
+-            }
+-            StoreName::LocalMachine => {
+-                CERT_SYSTEM_STORE_LOCAL_MACHINE_ID << CERT_SYSTEM_STORE_LOCATION_SHIFT
+-            }
+-            StoreName::CurrentService => {
+-                CERT_SYSTEM_STORE_CURRENT_SERVICE_ID << CERT_SYSTEM_STORE_LOCATION_SHIFT
+-            }
+-        }
+-    }
+-}
+-
+-impl From<StoreName> for &'static str {
+-    fn from(v: StoreName) -> Self {
+-        match v {
+-            StoreName::CurrentUser => "user",
+-            StoreName::LocalMachine => "machine",
+-            StoreName::CurrentService => "service",
+-        }
+-    }
+-}
+-
+-impl TryFrom<&str> for StoreName {
+-    type Error = String;
+-
+-    fn try_from(v: &str) -> Result<Self, Self::Error> {
+-        match v.to_lowercase().as_str() {
+-            "user" => Ok(Self::CurrentUser),
+-            "machine" => Ok(Self::LocalMachine),
+-            "service" => Ok(Self::CurrentService),
+-            _ => Err(format!(
+-                "{} is not a valid windows store name; use user, machine or service",
+-                v
+-            )),
+-        }
+-    }
+-}
+-
+-#[derive(Clone, Copy, Debug)]
+-pub enum StoreType {
+-    CA,
+-    MY,
+-    ROOT,
+-    SPC,
+-}
+-
+-impl From<StoreType> for &'static str {
+-    fn from(v: StoreType) -> Self {
+-        match v {
+-            StoreType::CA => "ca",
+-            StoreType::MY => "my",
+-            StoreType::ROOT => "root",
+-            StoreType::SPC => "spc",
+-        }
+-    }
+-}
+-
+-impl TryFrom<&str> for StoreType {
+-    type Error = String;
+-
+-    fn try_from(v: &str) -> Result<Self, Self::Error> {
+-        match v.to_lowercase().as_str() {
+-            "ca" => Ok(Self::CA),
+-            "my" => Ok(Self::MY),
+-            "root" => Ok(Self::ROOT),
+-            "spc" => Ok(Self::SPC),
+-            _ => Err(format!(
+-                "{} is not a valid windows store type; use ca, my, root or spc",
+-                v
+-            )),
+-        }
+-    }
+-}
+-
+-/// A certificate in a Windows store.
+-#[derive(Clone)]
+-pub struct StoreCertificate {
+-    cert_context: *mut CERT_CONTEXT,
+-    cert_thumbprint: String,
+-    hkey: NCRYPT_KEY_HANDLE,
+-    must_free_hkey: bool,
+-    captured: CapturedX509Certificate,
+-}
+-
+-impl StoreCertificate {
+-    fn new(cert_context: *mut CERT_CONTEXT) -> Result<StoreCertificate, AppleCodesignError> {
+-        if cert_context.is_null() {
+-            return Err(AppleCodesignError::WindowsStoreError(
+-                "certificate context is null".into(),
+-            ));
+-        }
+-
+-        let cert_der = unsafe {
+-            slice::from_raw_parts(
+-                (*cert_context).pbCertEncoded,
+-                (*cert_context).cbCertEncoded as usize,
+-            )
+-        }
+-        .to_vec();
+-
+-        let captured = CapturedX509Certificate::from_der(cert_der)?;
+-        let cert_thumbprint = hex::encode(captured.sha1_fingerprint()?.as_ref());
+-
+-        // We try to get either a CNG or a CryptoAPI handle.
+-        // CryptAcquireCertificatePrivateKey can fail if the certificate does
+-        // not have a private key (for example if it is a CA certificate).
+-        // Therefore, we do not return an error if that happens.
+-
+-        let mut hkey = 0;
+-        let mut must_free_hkey = false;
+-        let mut hprov_ncryptkey_handle = HCRYPTPROV_OR_NCRYPT_KEY_HANDLE::default();
+-        let mut key_spec = CERT_KEY_SPEC::default();
+-        let mut must_free_hprov_ncryptkey_handle = BOOL::default();
+-        let result = unsafe {
+-            CryptAcquireCertificatePrivateKey(
+-                cert_context,
+-                CRYPT_ACQUIRE_PREFER_NCRYPT_KEY_FLAG, // Prefer CNG keys, but accept CryptoAPI keys if CNG is not available.
+-                ptr::null_mut(),
+-                &mut hprov_ncryptkey_handle,
+-                &mut key_spec,
+-                &mut must_free_hprov_ncryptkey_handle,
+-            )
+-        } != 0;
+-        if result {
+-            if key_spec != CERT_NCRYPT_KEY_SPEC {
+-                // The key is linked to a CryptoAPI provider (CSP).
+-                // Because the use of CryptoAPI providers is deprecated, and because
+-                // most CryptoAPI providers do not support SHA-2, we need to translate
+-                // the CryptoAPI handle to get a CNG key handle by using NCryptTranslateHandle.
+-                // The translation will fail if there is no CNG provider that
+-                // is registered with a name or alias that matches the name of the CryptoAPI
+-                // provider. If that happens, then the certificate is simply unusable for
+-                // signing / decryption.
+-
+-                let result = unsafe {
+-                    NCryptTranslateHandle(
+-                        ptr::null_mut(),
+-                        &mut hkey,
+-                        hprov_ncryptkey_handle,
+-                        0,
+-                        key_spec,
+-                        0,
+-                    )
+-                };
+-                if result == 0 {
+-                    must_free_hkey = true; // Always true if we were able translate the handle.
+-                } else {
+-                    info!(
+-                        "could not translate the private key for certificate {} (0x{:08X})",
+-                        cert_thumbprint, result
+-                    );
+-                }
+-
+-                // We can now release the CryptoAPI handle if we are instructed to do so.
+-                if must_free_hprov_ncryptkey_handle == 1 {
+-                    unsafe {
+-                        CryptReleaseContext(hprov_ncryptkey_handle, 0);
+-                    }
+-                }
+-            } else {
+-                // The key is linked to a CNG provider (KSP).
+-                // We can use the handle as is.
+-                hkey = hprov_ncryptkey_handle;
+-                must_free_hkey = must_free_hprov_ncryptkey_handle == 1;
+-            }
+-        } else {
+-            info!(
+-                "could not acquire the private key for certificate {} (0x{:08X})",
+-                cert_thumbprint,
+-                get_last_error()
+-            );
+-        }
+-
+-        Ok(StoreCertificate {
+-            cert_context: unsafe { CertDuplicateCertificateContext(cert_context) },
+-            cert_thumbprint,
+-            hkey,
+-            must_free_hkey,
+-            captured,
+-        })
+-    }
+-}
+-
+-impl Drop for StoreCertificate {
+-    fn drop(&mut self) {
+-        if self.hkey != NCRYPT_KEY_HANDLE::default() && self.must_free_hkey {
+-            unsafe { NCryptFreeObject(self.hkey) };
+-        }
+-        if self.cert_context != ptr::null_mut() {
+-            unsafe { CertFreeCertificateContext(self.cert_context) };
+-        }
+-    }
+-}
+-
+-impl Deref for StoreCertificate {
+-    type Target = CapturedX509Certificate;
+-
+-    fn deref(&self) -> &Self::Target {
+-        &self.captured
+-    }
+-}
+-
+-impl Signer<Signature> for StoreCertificate {
+-    fn try_sign(&self, message: &[u8]) -> Result<Signature, signature::Error> {
+-        // First, we need to ensure that the signer has a private key.
+-        if self.hkey == NCRYPT_KEY_HANDLE::default() {
+-            return Err(signature::Error::from_source(format!(
+-                "certificate {} does not have a private key",
+-                self.cert_thumbprint
+-            )));
+-        }
+-
+-        if let Some(cn) = self.captured.subject_common_name() {
+-            warn!(
+-                "attempting to create signature using Windows store certificate: {} ({})",
+-                cn, self.cert_thumbprint
+-            );
+-        } else {
+-            warn!(
+-                "attempting to create signature using Windows store certificate: {}",
+-                self.cert_thumbprint
+-            );
+-        }
+-
+-        let signature_algorithm = self
+-            .signature_algorithm()
+-            .map_err(signature::Error::from_source)?;
+-
+-        // We need to set the padding for NcryptSignHash.
+-        // Note that ECDSA signatures do not need
+-        // padding, so it is fine to set this to null.
+-        let (padding_info, flags) = match signature_algorithm {
+-            SignatureAlgorithm::RsaSha1 => (
+-                &mut BCRYPT_PKCS1_PADDING_INFO {
+-                    pszAlgId: BCRYPT_SHA1_ALGORITHM as *mut u16,
+-                } as *mut BCRYPT_PKCS1_PADDING_INFO,
+-                NCRYPT_PAD_PKCS1_FLAG,
+-            ),
+-            SignatureAlgorithm::RsaSha256 => (
+-                &mut BCRYPT_PKCS1_PADDING_INFO {
+-                    pszAlgId: BCRYPT_SHA256_ALGORITHM as *mut u16,
+-                } as *mut BCRYPT_PKCS1_PADDING_INFO,
+-                NCRYPT_PAD_PKCS1_FLAG,
+-            ),
+-            SignatureAlgorithm::RsaSha384 => (
+-                &mut BCRYPT_PKCS1_PADDING_INFO {
+-                    pszAlgId: BCRYPT_SHA384_ALGORITHM as *mut u16,
+-                } as *mut BCRYPT_PKCS1_PADDING_INFO,
+-                NCRYPT_PAD_PKCS1_FLAG,
+-            ),
+-            SignatureAlgorithm::RsaSha512 => (
+-                &mut BCRYPT_PKCS1_PADDING_INFO {
+-                    pszAlgId: BCRYPT_SHA512_ALGORITHM as *mut u16,
+-                } as *mut BCRYPT_PKCS1_PADDING_INFO,
+-                NCRYPT_PAD_PKCS1_FLAG,
+-            ),
+-            SignatureAlgorithm::EcdsaSha256 => {
+-                (ptr::null_mut() as *mut BCRYPT_PKCS1_PADDING_INFO, 0)
+-            }
+-            SignatureAlgorithm::EcdsaSha384 => {
+-                (ptr::null_mut() as *mut BCRYPT_PKCS1_PADDING_INFO, 0)
+-            }
+-            SignatureAlgorithm::Ed25519 => {
+-                return Err(signature::Error::from_source(
+-                    "ed25519 not supported on windows",
+-                ));
+-            }
+-            SignatureAlgorithm::NoSignature(_) => {
+-                return Err(signature::Error::from_source("digest only signature"));
+-            }
+-        };
+-
+-        let key_algorithm = self
+-            .key_algorithm()
+-            .ok_or(X509CertificateError::UnknownDigestAlgorithm(
+-                "failed to resolve key algorithm for certificate".into(),
+-            ))
+-            .map_err(signature::Error::from_source)?;
+-
+-        let digest_algorithm = signature_algorithm
+-            .digest_algorithm()
+-            .ok_or(X509CertificateError::UnknownDigestAlgorithm(
+-                "unable to resolve digest algorithm from signature algorithm".into(),
+-            ))
+-            .map_err(signature::Error::from_source)?;
+-
+-        // We need to create the hash over the message.
+-        let hash = match key_algorithm {
+-            KeyAlgorithm::Rsa => digest_algorithm.digest_data(message),
+-            KeyAlgorithm::Ecdsa(EcdsaCurve::Secp256r1) => digest_algorithm.digest_data(message),
+-            KeyAlgorithm::Ecdsa(EcdsaCurve::Secp384r1) => digest_algorithm.digest_data(message),
+-            KeyAlgorithm::Ed25519 => {
+-                return Err(signature::Error::from_source(
+-                    "ed25519 not supported on windows",
+-                ));
+-            }
+-        };
+-
+-        // We sign using NCryptSignHash.
+-        let mut signature: Vec<u8> = Vec::new();
+-        let mut signature_len: u32 = 0;
+-        let result = unsafe {
+-            NCryptSignHash(
+-                self.hkey,
+-                padding_info as *mut core::ffi::c_void,
+-                hash.as_ptr(),
+-                hash.len() as u32,
+-                ptr::null_mut(),
+-                0,
+-                &mut signature_len,
+-                flags,
+-            )
+-        };
+-        if result != 0 {
+-            return Err(signature::Error::from_source(format!("error when attempting to create signature with certificate {} (NCryptSignHash 1): 0x{:08X}", self.cert_thumbprint, result)));
+-        }
+-        signature.resize(signature_len as usize, 0);
+-        let result = unsafe {
+-            NCryptSignHash(
+-                self.hkey,
+-                padding_info as *mut core::ffi::c_void,
+-                hash.as_ptr(),
+-                hash.len() as u32,
+-                signature.as_mut_ptr(),
+-                signature.len() as u32,
+-                &mut signature_len,
+-                flags,
+-            )
+-        };
+-        if result != 0 {
+-            return Err(signature::Error::from_source(format!("error when attempting to create signature with certificate {} (NCryptSignHash 2): 0x{:08X}", self.cert_thumbprint, result)));
+-        }
+-        signature.resize(signature_len as usize, 0);
+-
+-        return Ok(Signature::from(signature));
+-    }
+-}
+-
+-impl Sign for StoreCertificate {
+-    fn sign(&self, message: &[u8]) -> Result<(Vec<u8>, SignatureAlgorithm), X509CertificateError> {
+-        let algorithm = self.signature_algorithm()?;
+-
+-        Ok((self.try_sign(message)?.into(), algorithm))
+-    }
+-
+-    fn key_algorithm(&self) -> Option<KeyAlgorithm> {
+-        self.captured.key_algorithm()
+-    }
+-
+-    fn public_key_data(&self) -> Bytes {
+-        self.captured.public_key_data()
+-    }
+-
+-    fn signature_algorithm(&self) -> Result<SignatureAlgorithm, X509CertificateError> {
+-        self.captured
+-            .signature_algorithm()
+-            .ok_or(X509CertificateError::UnknownSignatureAlgorithm(format!(
+-                "{:?}",
+-                self.captured.signature_algorithm_oid()
+-            )))
+-    }
+-
+-    fn private_key_data(&self) -> Option<Zeroizing<Vec<u8>>> {
+-        None
+-    }
+-
+-    fn rsa_primes(
+-        &self,
+-    ) -> Result<Option<(Zeroizing<Vec<u8>>, Zeroizing<Vec<u8>>)>, X509CertificateError> {
+-        Ok(None)
+-    }
+-}
+-
+-impl KeyInfoSigner for StoreCertificate {}
+-
+-impl PublicKeyPeerDecrypt for StoreCertificate {
+-    fn decrypt(&self, ciphertext: &[u8]) -> Result<Vec<u8>, RemoteSignError> {
+-        // First, we need to check if the signer has a private key.
+-        if self.hkey == NCRYPT_KEY_HANDLE::default() {
+-            return Err(RemoteSignError::Crypto(
+-                "certificate does not have a private key".into(),
+-            ));
+-        }
+-
+-        if let Some(cn) = self.captured.subject_common_name() {
+-            warn!(
+-                "attempting to decrypt using Windows store certificate: {} ({})",
+-                cn, self.cert_thumbprint
+-            );
+-        } else {
+-            warn!(
+-                "attempting to decrypt using Windows store certificate: {}",
+-                self.cert_thumbprint
+-            );
+-        }
+-
+-        // We set the OAEP padding info.
+-        let padding_info: *mut BCRYPT_OAEP_PADDING_INFO = &mut BCRYPT_OAEP_PADDING_INFO {
+-            pszAlgId: BCRYPT_SHA256_ALGORITHM as *mut u16,
+-            cbLabel: 0,
+-            pbLabel: ptr::null_mut(),
+-        };
+-
+-        // We decrypt using NCryptDecrypt.
+-        let mut plaintext: Vec<u8> = Vec::new();
+-        let mut plaintext_len: u32 = 0;
+-        let result = unsafe {
+-            NCryptDecrypt(
+-                self.hkey,
+-                ciphertext.as_ptr(),
+-                ciphertext.len() as u32,
+-                padding_info as *mut core::ffi::c_void,
+-                ptr::null_mut(),
+-                0,
+-                &mut plaintext_len,
+-                BCRYPT_PAD_OAEP,
+-            )
+-        };
+-        if result != 0 {
+-            return Err(RemoteSignError::Crypto(format!("error when attempting to decrypt ciphertext with certificate {} (NCryptDecrypt 1): 0x{:08X}", self.cert_thumbprint, result)));
+-        }
+-        plaintext.resize(plaintext_len as usize, 0);
+-        let result = unsafe {
+-            NCryptDecrypt(
+-                self.hkey,
+-                ciphertext.as_ptr(),
+-                ciphertext.len() as u32,
+-                padding_info as *mut core::ffi::c_void,
+-                plaintext.as_mut_ptr(),
+-                plaintext.len() as u32,
+-                &mut plaintext_len,
+-                BCRYPT_PAD_OAEP,
+-            )
+-        };
+-        if result != 0 {
+-            return Err(RemoteSignError::Crypto(format!("error when attempting to decrypt ciphertext with certificate {} (NCryptDecrypt 2): 0x{:08X}", self.cert_thumbprint, result)));
+-        }
+-        plaintext.resize(plaintext_len as usize, 0);
+-
+-        return Ok(plaintext);
+-    }
+-}
+-
+-impl PrivateKey for StoreCertificate {
+-    fn as_key_info_signer(&self) -> &dyn KeyInfoSigner {
+-        self
+-    }
+-
+-    fn to_public_key_peer_decrypt(
+-        &self,
+-    ) -> Result<Box<dyn PublicKeyPeerDecrypt>, AppleCodesignError> {
+-        Ok(Box::new(self.clone()))
+-    }
+-
+-    fn finish(&self) -> Result<(), AppleCodesignError> {
+-        Ok(())
+-    }
+-}
+-
+-impl StoreCertificate {
+-    /// Obtain a new [CapturedX509Certificate] for this item.
+-    pub fn as_captured_x509_certificate(&self) -> CapturedX509Certificate {
+-        self.captured.clone()
+-    }
+-}
+-
+-fn find_certificates(
+-    store_name: StoreName,
+-    store_type: StoreType,
+-) -> Result<Vec<StoreCertificate>, AppleCodesignError> {
+-    let mut certs = vec![];
+-
+-    let store_type_str: &'static str = store_type.into();
+-    let store_name_str: &'static str = store_name.into();
+-
+-    let store_type_wstr = U16CString::from_str(store_type_str).map_err(|_| {
+-        AppleCodesignError::WindowsStoreError(format!(
+-            "could not convert store type {} to wide string (this should not happen)",
+-            store_type_str
+-        ))
+-    })?;
+-
+-    let dwflags = CERT_OPEN_STORE_FLAGS::from(store_name);
+-
+-    // Open the certificate store.
+-    let store_handle = unsafe {
+-        CertOpenStore(
+-            CERT_STORE_PROV_SYSTEM_W as _,
+-            X509_ASN_ENCODING | PKCS_7_ASN_ENCODING,
+-            HCRYPTPROV_LEGACY::default(),
+-            dwflags | CERT_STORE_OPEN_EXISTING_FLAG,
+-            store_type_wstr.as_ptr() as _,
+-        )
+-    };
+-    if store_handle.is_null() {
+-        return Err(AppleCodesignError::WindowsStoreError(format!(
+-            "could not open store {} with store type {} (this should not happen): 0x{:08X}",
+-            store_name_str,
+-            store_type_str,
+-            get_last_error()
+-        )));
+-    }
+-
+-    // Enumerate the certificates.
+-    let mut cert_context = ptr::null_mut();
+-    loop {
+-        // Get the next certificate.
+-        cert_context = unsafe {
+-            CertFindCertificateInStore(
+-                store_handle,
+-                X509_ASN_ENCODING | PKCS_7_ASN_ENCODING,
+-                0,
+-                CERT_FIND_ANY,
+-                ptr::null_mut(),
+-                cert_context,
+-            )
+-        };
+-        if cert_context.is_null() {
+-            break;
+-        }
+-
+-        match StoreCertificate::new(cert_context) {
+-            Ok(cert) => certs.push(cert),
+-            Err(err) => {
+-                error!(
+-                    "failed to create Windows store certificate for certificate ({})",
+-                    err
+-                );
+-            }
+-        };
+-    }
+-
+-    // Close the store.
+-    unsafe { CertCloseStore(store_handle, 0) };
+-
+-    Ok(certs)
+-}
+-
+-/// Locate code signing certificates in the Windows store.
+-/// Since end user certificates are normally located in the `MY` store,
+-/// we hard-code the store type to `MY`.
+-/// We also only return certificates that have the `Apple Code Signing` extension
+-/// and a valid private key.
+-pub fn windows_store_find_code_signing_certificates(
+-    store_name: StoreName,
+-) -> Result<Vec<StoreCertificate>, AppleCodesignError> {
+-    let certs = find_certificates(store_name, StoreType::MY)?;
+-
+-    Ok(certs
+-        .into_iter()
+-        .filter(|cert| {
+-            !cert.captured.apple_code_signing_extensions().is_empty()
+-                && cert.hkey != NCRYPT_KEY_HANDLE::default()
+-        })
+-        .collect::<Vec<_>>())
+-}
+-
+-/// Find the x509 certificate chain for a certificate given search parameters.
+-///
+-/// `store_name` specifies which store to operate on.
+-///
+-/// `sha1_fingerprint` specifies the SHA1 digest of the certificate to search for.
+-/// You can find this in `certmgr.msc` or `certlm.msc` by clicking on the certificate in
+-/// question and looking for `Thumbprint` under the `Details` tab.
+-pub fn windows_store_find_certificate_chain(
+-    store_name: StoreName,
+-    sha1_fingerprint: &str,
+-) -> Result<Vec<CapturedX509Certificate>, AppleCodesignError> {
+-    // We look for the code signing certificate in the MY store.
+-    let user_certs = find_certificates(store_name, StoreType::MY)?;
+-
+-    // Now search for the requested start certificate and pull the thread until
+-    // we get to a self-signed certificate.
+-    let start_cert: &CapturedX509Certificate = user_certs
+-        .iter()
+-        .find_map(|cert| {
+-            if let Ok(digest) = cert.captured.sha1_fingerprint() {
+-                // Convert the Digest into a byte array
+-                let digest_bytes = digest.as_ref();
+-
+-                // Get the hex representation of the digest
+-                let digest_hex: String = hex::encode(digest_bytes);
+-
+-                if digest_hex.to_lowercase() == sha1_fingerprint.to_lowercase() {
+-                    Some(&cert.captured)
+-                } else {
+-                    None
+-                }
+-            } else {
+-                None
+-            }
+-        })
+-        .ok_or_else(|| {
+-            AppleCodesignError::CertificateNotFound(format!("Thumbprint={}", sha1_fingerprint))
+-        })?;
+-
+-    // We look for the certificate chain in the CA and ROOT Stores.
+-    let ca_certs = find_certificates(store_name, StoreType::CA)?
+-        .into_iter()
+-        .chain(find_certificates(store_name, StoreType::ROOT)?.into_iter())
+-        .collect::<Vec<_>>();
+-
+-    let chain = std::iter::once(start_cert.clone())
+-        .chain(
+-            start_cert
+-                .resolve_signing_chain(ca_certs.iter().map(|cert| &cert.captured))
+-                .into_iter()
+-                .cloned(),
+-        )
+-        .collect::<Vec<_>>();
+-
+-    Ok(chain)
+-}
+diff --git a/tests/cli_tests.rs b/tests/cli_tests.rs
+index 8744d3b..8d77078 100644
+--- a/tests/cli_tests.rs
++++ b/tests/cli_tests.rs
+@@ -4,11 +4,7 @@
+ 
+ use {
+     anyhow::anyhow,
+-    reqwest::Url,
+-    std::{
+-        io::Read,
+-        path::{Path, PathBuf},
+-    },
++    std::path::{Path, PathBuf},
+     trycmd_indygreg_fork::{schema::TryCmd, Error, TestCases},
+ };
+ 
+@@ -18,16 +14,6 @@ const COREUTILS_BINARIES: [&str; 11] = [
+     "cat", "cp", "hashsum", "ln", "ls", "mkdir", "mv", "rm", "sort", "test", "touch",
+ ];
+ 
+-const COREUTILS_ARTIFACT_URL: &str = "https://github.com/uutils/coreutils/releases/download";
+-const COREUTILS_TAR_TRIPLES: [&str; 4] = [
+-    "aarch64-unknown-linux-gnu",
+-    "i686-unknown-linux-musl",
+-    "x86_64-apple-darwin",
+-    "x86_64-unknown-linux-musl",
+-];
+-
+-const COREUTILS_ZIP_TRIPLES: [&str; 2] = ["i686-pc-windows-msvc", "x86_64-pc-windows-msvc"];
+-
+ /// Ensures Rust coreutils multicall binary is available.
+ ///
+ /// Essentially runs `cargo install coreutils` into the `target/coreutils` directory
+@@ -55,181 +41,42 @@ fn ensure_coreutils_multicall() -> anyhow::Result<PathBuf> {
+ }
+ 
+ fn materialize_coreutils(coreutils_dir: &Path, multicall_bin: &Path) -> anyhow::Result<PathBuf> {
+-    let triple = if cfg!(all(target_os = "linux", target_arch = "x86")) {
+-        Some("i686-unknown-linux-musl")
+-    } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+-        Some("x86_64-unknown-linux-musl")
+-    } else if cfg!(all(target_os = "macos", target_arch = "x86_64")) {
+-        Some("x86_64-apple-darwin")
+-    } else if cfg!(all(target_os = "windows", target_arch = "x86")) {
+-        Some("i686-pc-windows-msvc")
+-    } else if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+-        Some("x86_64-pc-windows-msvc")
+-    } else {
+-        None
+-    };
+-
+-    let mut multicall_bin = multicall_bin.to_path_buf();
+-
+-    if let Some(triple) = triple {
+-        if triple.contains("-windows-") {
+-            multicall_bin.set_extension("exe");
+-        }
+-    }
++    let multicall_bin = multicall_bin.to_path_buf();
+ 
+     if multicall_bin.exists() {
+         return Ok(multicall_bin);
+     }
+ 
+-    match triple {
+-        Some(triple) => {
+-            let suffix = if COREUTILS_TAR_TRIPLES.contains(&triple) {
+-                "tar.gz"
+-            } else if COREUTILS_ZIP_TRIPLES.contains(&triple) {
+-                "zip"
+-            } else {
+-                panic!("unhandled triple")
+-            };
+-
+-            let filename = multicall_bin
+-                .file_name()
+-                .unwrap()
+-                .to_string_lossy()
+-                .to_string();
+-
+-            let exe_data = download_coreutils_artifact(triple, suffix, &filename)?;
+-            eprintln!("writing {}", multicall_bin.display());
+-
+-            if let Some(parent) = multicall_bin.parent() {
+-                std::fs::create_dir_all(parent)?;
+-            }
+-
+-            std::fs::write(&multicall_bin, exe_data)?;
+-            simple_file_manifest::set_executable(&mut std::fs::File::open(&multicall_bin)?)?;
+-
+-            Ok(multicall_bin)
+-        }
+-        None => {
+-            let cargo_bin = std::env::var_os("CARGO")
+-                .ok_or_else(|| anyhow!("unable to resolve CARGO environment variable"))?;
+-
+-            eprintln!("installing Rust coreutils to {}", coreutils_dir.display());
+-            let output = std::process::Command::new(cargo_bin)
+-                .args(vec![
+-                    "install".to_string(),
+-                    "--root".to_string(),
+-                    coreutils_dir.display().to_string(),
+-                    "--version".to_string(),
+-                    COREUTILS_VERSION.to_string(),
+-                    "coreutils".to_string(),
+-                ])
+-                .output()?;
+-
+-            if !output.status.success() {
+-                return Err(anyhow!(
+-                    "error installing coreutils: stdout: {}; stderr: {}",
+-                    String::from_utf8_lossy(&output.stdout),
+-                    String::from_utf8_lossy(&output.stderr)
+-                ));
+-            }
+-
+-            Ok(multicall_bin)
+-        }
+-    }
+-}
+-
+-fn download_coreutils_artifact(
+-    triple: &str,
+-    suffix: &str,
+-    multicall_filename: &str,
+-) -> anyhow::Result<Vec<u8>> {
+-    let url = format!("{COREUTILS_ARTIFACT_URL}/{COREUTILS_VERSION}/coreutils-{COREUTILS_VERSION}-{triple}.{suffix}");
+-
+-    let client = get_http_client()?;
+-    eprintln!("downloading {}", url);
+-    let mut res = client.get(url).send()?;
+-    let mut data = vec![];
+-    res.read_to_end(&mut data)?;
+-
+-    match suffix {
+-        "tar.gz" => {
+-            eprintln!("looking for {} in tar.gz", multicall_filename);
+-            let d = flate2::read::GzDecoder::new(std::io::Cursor::new(data));
+-
+-            let mut ar = tar::Archive::new(d);
+-
+-            for entry in ar.entries()? {
+-                let mut entry = entry?;
+-                let path = entry.path()?;
+-
+-                if !path.display().to_string().ends_with(multicall_filename) {
+-                    continue;
+-                }
+-
+-                eprintln!("extracting {} from tar.gz", path.display());
+-                let mut buf = vec![];
+-                entry.read_to_end(&mut buf)?;
+-
+-                return Ok(buf);
+-            }
+-
+-            Err(anyhow!("could not find multicall binary in archive"))
+-        }
+-        "zip" => {
+-            eprintln!("looking for {} in zip file", multicall_filename);
+-            let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data))?;
+-
+-            let archive_name = archive
+-                .file_names()
+-                .find(|f| f.ends_with(multicall_filename))
+-                .ok_or_else(|| anyhow!("could not find multicall binary in zip file"))?
+-                .to_string();
+-
+-            eprintln!("extracting {} from zip file", archive_name);
+-            let mut zf = archive.by_name(&archive_name)?;
+-            let mut buf = vec![];
+-            zf.read_to_end(&mut buf)?;
+-
+-            Ok(buf)
+-        }
+-        _ => panic!("unhandled coreutils file extension"),
+-    }
+-}
+-
+-pub fn get_http_client() -> reqwest::Result<reqwest::blocking::Client> {
+-    let mut builder = reqwest::blocking::ClientBuilder::new();
+-
+-    for (key, value) in std::env::vars() {
+-        let key = key.to_lowercase();
+-        if key.ends_with("_proxy") {
+-            let end = key.len() - "_proxy".len();
+-            let schema = &key[..end];
+-
+-            if let Ok(url) = Url::parse(&value) {
+-                if let Some(Ok(proxy)) = match schema {
+-                    "http" => Some(reqwest::Proxy::http(url.as_str())),
+-                    "https" => Some(reqwest::Proxy::https(url.as_str())),
+-                    _ => None,
+-                } {
+-                    builder = builder.proxy(proxy);
+-                }
+-            }
+-        }
++    let cargo_bin = std::env::var_os("CARGO")
++        .ok_or_else(|| anyhow!("unable to resolve CARGO environment variable"))?;
++
++    eprintln!("installing Rust coreutils to {}", coreutils_dir.display());
++    let output = std::process::Command::new(cargo_bin)
++        .args(vec![
++            "install".to_string(),
++            "--root".to_string(),
++            coreutils_dir.display().to_string(),
++            "--version".to_string(),
++            COREUTILS_VERSION.to_string(),
++            "coreutils".to_string(),
++        ])
++        .output()?;
++
++    if !output.status.success() {
++        return Err(anyhow!(
++            "error installing coreutils: stdout: {}; stderr: {}",
++            String::from_utf8_lossy(&output.stdout),
++            String::from_utf8_lossy(&output.stderr)
++        ));
+     }
+ 
+-    builder.build()
++    Ok(multicall_bin)
+ }
+ 
+-#[cfg(unix)]
+ fn install_coreutils_bin(multicall_bin: &Path, bin: &Path) -> Result<(), std::io::Error> {
+     std::os::unix::fs::symlink(multicall_bin, bin)
+ }
+ 
+-#[cfg(windows)]
+-fn install_coreutils_bin(multicall_bin: &Path, bin: &Path) -> Result<(), std::io::Error> {
+-    std::fs::copy(multicall_bin, bin).map(|_| ())
+-}
+-
+ /// Custom loader for .trycmd files.
+ fn load_trycmd(path: &Path) -> Result<TryCmd, Error> {
+     let mut cmd = TryCmd::load_trycmd(path)?;
+@@ -255,10 +102,7 @@ fn cli_tests() {
+     let cases = TestCases::new();
+ 
+     for bin in COREUTILS_BINARIES {
+-        let mut bin_path = coreutils_bin.join(bin);
+-        if cfg!(windows) {
+-            bin_path.set_extension("exe");
+-        }
++        let bin_path = coreutils_bin.join(bin);
+ 
+         if bin_path.symlink_metadata().is_err() {
+             install_coreutils_bin(&coreutils_multicall, &bin_path).unwrap();
+@@ -277,14 +121,4 @@ fn cli_tests() {
+         cases.skip("tests/cmd/help.trycmd");
+         cases.skip("tests/cmd/notary*.trycmd");
+     }
+-
+-    // Tests with `ln -s` may not work on Windows. So just skip them.
+-    if cfg!(windows) {
+-        cases.skip("tests/cmd/sign-bundle-framework.trycmd");
+-        cases.skip("tests/cmd/sign-bundle-with-nested-framework.trycmd");
+-        cases.skip("tests/cmd/sign-bundle-electron.trycmd");
+-        cases.skip("tests/cmd/sign-bundle-exclude.trycmd");
+-        cases.skip("tests/cmd/sign-bundle-nested-symlinks.trycmd");
+-        cases.skip("tests/cmd/sign-bundle-symlink-overwrite.trycmd");
+-    }
+ }
+diff --git a/tests/cmd/analyze-certificate.trycmd b/tests/cmd/analyze-certificate.trycmd
+index 73824c3..4a8e65d 100644
+--- a/tests/cmd/analyze-certificate.trycmd
++++ b/tests/cmd/analyze-certificate.trycmd
+@@ -38,20 +38,12 @@ Options:
+           Increase logging verbosity. Can be specified multiple times
+ 
+       --keychain-domain <DOMAIN>
+-          (macOS only) Keychain domain to operate on
++          Keychain domain to operate on
+           
+           [possible values: user, system, common, dynamic]
+ 
+       --keychain-fingerprint <SHA256 FINGERPRINT>
+-          (macOS only) SHA-256 fingerprint of certificate in Keychain to use
+-
+-      --windows-store-name <STORE>
+-          (Windows only) Windows Store to operate on
+-          
+-          [possible values: user, machine, service]
+-
+-      --windows-store-sha1-fingerprint <SHA1 FINGERPRINT>
+-          (Windows only) SHA-1 fingerprint of certificate in Windows Store to use
++          SHA-256 fingerprint of certificate in Keychain to use
+ 
+       --pem-file <PATH>
+           Path to file containing PEM encoded certificate/key data
+diff --git a/tests/cmd/generate-csr.trycmd b/tests/cmd/generate-csr.trycmd
+index 914cebd..9ff2a20 100644
+--- a/tests/cmd/generate-csr.trycmd
++++ b/tests/cmd/generate-csr.trycmd
+@@ -37,20 +37,12 @@ Options:
+           Environment variable holding the smartcard PIN
+ 
+       --keychain-domain <DOMAIN>
+-          (macOS only) Keychain domain to operate on
++          Keychain domain to operate on
+           
+           [possible values: user, system, common, dynamic]
+ 
+       --keychain-fingerprint <SHA256 FINGERPRINT>
+-          (macOS only) SHA-256 fingerprint of certificate in Keychain to use
+-
+-      --windows-store-name <STORE>
+-          (Windows only) Windows Store to operate on
+-          
+-          [possible values: user, machine, service]
+-
+-      --windows-store-sha1-fingerprint <SHA1 FINGERPRINT>
+-          (Windows only) SHA-1 fingerprint of certificate in Windows Store to use
++          SHA-256 fingerprint of certificate in Keychain to use
+ 
+       --pem-file <PATH>
+           Path to file containing PEM encoded certificate/key data
+diff --git a/tests/cmd/help.trycmd b/tests/cmd/help.trycmd
+index f1bba78..25d24b3 100644
+--- a/tests/cmd/help.trycmd
++++ b/tests/cmd/help.trycmd
+@@ -52,10 +52,6 @@ Commands:
+           Staples a notarization ticket to an entity
+   verify
+           Verifies code signature data
+-  windows-store-export-certificate-chain
+-          Export CA certificates from the Windows Store
+-  windows-store-print-certificates
+-          Print information about certificates in the Windows Store
+   x509-oids
+           Print information about X.509 OIDs related to Apple code signing
+   help
+@@ -123,10 +119,6 @@ Commands:
+           Staples a notarization ticket to an entity
+   verify
+           Verifies code signature data
+-  windows-store-export-certificate-chain
+-          Export CA certificates from the Windows Store
+-  windows-store-print-certificates
+-          Print information about certificates in the Windows Store
+   x509-oids
+           Print information about X.509 OIDs related to Apple code signing
+   help
+diff --git a/tests/cmd/remote-sign.trycmd b/tests/cmd/remote-sign.trycmd
+index 37d975a..4dcee9a 100644
+--- a/tests/cmd/remote-sign.trycmd
++++ b/tests/cmd/remote-sign.trycmd
+@@ -44,20 +44,12 @@ Options:
+           Environment variable holding the smartcard PIN
+ 
+       --keychain-domain <DOMAIN>
+-          (macOS only) Keychain domain to operate on
++          Keychain domain to operate on
+           
+           [possible values: user, system, common, dynamic]
+ 
+       --keychain-fingerprint <SHA256 FINGERPRINT>
+-          (macOS only) SHA-256 fingerprint of certificate in Keychain to use
+-
+-      --windows-store-name <STORE>
+-          (Windows only) Windows Store to operate on
+-          
+-          [possible values: user, machine, service]
+-
+-      --windows-store-sha1-fingerprint <SHA1 FINGERPRINT>
+-          (Windows only) SHA-1 fingerprint of certificate in Windows Store to use
++          SHA-256 fingerprint of certificate in Keychain to use
+ 
+       --pem-file <PATH>
+           Path to file containing PEM encoded certificate/key data
+diff --git a/tests/cmd/sign.trycmd b/tests/cmd/sign.trycmd
+index 7f989f3..7a7877a 100644
+--- a/tests/cmd/sign.trycmd
++++ b/tests/cmd/sign.trycmd
+@@ -139,11 +139,7 @@ ways:
+ * The --certificate-der-file argument defines paths to files containing DER
+   encoded certificate/key data.
+ * The --keychain-domain and --keychain-fingerprint arguments can be used to
+-  load code signing certificates from macOS keychains. These arguments are
+-  ignored on non-macOS platforms.
+-* The --windows-store-name and --windows-store-cert-fingerprint arguments can be used to
+-  load code signing certificates from the Windows store. These arguments are
+-  ignored on non-Windows platforms.
++  load code signing certificates from macOS keychains.
+ * The --smartcard-slot argument defines the name of a slot in a connected
+   smartcard device to read from. `9c` is common.
+ * Arguments beginning with --remote activate *remote signing mode* and can
+@@ -371,20 +367,12 @@ Options:
+           Environment variable holding the smartcard PIN
+ 
+       --keychain-domain <DOMAIN>
+-          (macOS only) Keychain domain to operate on
++          Keychain domain to operate on
+           
+           [possible values: user, system, common, dynamic]
+ 
+       --keychain-fingerprint <SHA256 FINGERPRINT>
+-          (macOS only) SHA-256 fingerprint of certificate in Keychain to use
+-
+-      --windows-store-name <STORE>
+-          (Windows only) Windows Store to operate on
+-          
+-          [possible values: user, machine, service]
+-
+-      --windows-store-sha1-fingerprint <SHA1 FINGERPRINT>
+-          (Windows only) SHA-1 fingerprint of certificate in Windows Store to use
++          SHA-256 fingerprint of certificate in Keychain to use
+ 
+       --pem-file <PATH>
+           Path to file containing PEM encoded certificate/key data
+diff --git a/tests/cmd/smartcard-import.trycmd b/tests/cmd/smartcard-import.trycmd
+index d17aeb7..87b3b05 100644
+--- a/tests/cmd/smartcard-import.trycmd
++++ b/tests/cmd/smartcard-import.trycmd
+@@ -40,20 +40,12 @@ Options:
+           Environment variable holding the smartcard PIN
+ 
+       --keychain-domain <DOMAIN>
+-          (macOS only) Keychain domain to operate on
++          Keychain domain to operate on
+           
+           [possible values: user, system, common, dynamic]
+ 
+       --keychain-fingerprint <SHA256 FINGERPRINT>
+-          (macOS only) SHA-256 fingerprint of certificate in Keychain to use
+-
+-      --windows-store-name <STORE>
+-          (Windows only) Windows Store to operate on
+-          
+-          [possible values: user, machine, service]
+-
+-      --windows-store-sha1-fingerprint <SHA1 FINGERPRINT>
+-          (Windows only) SHA-1 fingerprint of certificate in Windows Store to use
++          SHA-256 fingerprint of certificate in Keychain to use
+ 
+       --pem-file <PATH>
+           Path to file containing PEM encoded certificate/key data
+diff --git a/tests/cmd/windows-store-export-certificate-chain.trycmd b/a/tests/cmd/windows-store-export-certificate-chain.trycmd
+deleted file mode 100644
+index be6c712..0000000
+--- a/tests/cmd/windows-store-export-certificate-chain.trycmd
++++ /dev/null
+@@ -1,40 +0,0 @@
+-```
+-$ rcodesign help windows-store-export-certificate-chain
+-Export CA certificates from the Windows Store
+-
+-Usage: rcodesign[EXE] windows-store-export-certificate-chain [OPTIONS] --thumbprint <THUMBPRINT>
+-
+-Options:
+-  -C, --config-file <CONFIG_PATH>
+-          Explicit configuration file to load.
+-          
+-          If provided, the default configuration files are not loaded, even if they exist.
+-          
+-          Can be specified multiple times. Files are loaded/merged in the order given.
+-          
+-          The special value `/dev/null` can be used to specify an empty/null config file. It can be used to short-circuit loading of default config files.
+-
+-      --windows-store-name <STORE>
+-          Windows Store to operate on
+-          
+-          [default: user]
+-          [possible values: user, machine, service]
+-
+-      --no-print-self
+-          Print only the issuing certificate chain, not the subject certificate
+-
+-  -P, --profile <PROFILE>
+-          Configuration profile to load.
+-          
+-          If not specified, the implicit "default" profile is loaded.
+-
+-      --thumbprint <THUMBPRINT>
+-          SHA-1 thumbprint of code signing certificate to find and whose CA chain to export
+-
+-  -v, --verbose...
+-          Increase logging verbosity. Can be specified multiple times
+-
+-  -h, --help
+-          Print help (see a summary with '-h')
+-
+-```
+diff --git a/tests/cmd/windows-store-print-certificates.trycmd b/a/tests/cmd/windows-store-print-certificates.trycmd
+deleted file mode 100644
+index d2b3431..0000000
+--- a/tests/cmd/windows-store-print-certificates.trycmd
++++ /dev/null
+@@ -1,34 +0,0 @@
+-```
+-$ rcodesign help windows-store-print-certificates
+-Print information about certificates in the Windows Store
+-
+-Usage: rcodesign[EXE] windows-store-print-certificates [OPTIONS]
+-
+-Options:
+-  -C, --config-file <CONFIG_PATH>
+-          Explicit configuration file to load.
+-          
+-          If provided, the default configuration files are not loaded, even if they exist.
+-          
+-          Can be specified multiple times. Files are loaded/merged in the order given.
+-          
+-          The special value `/dev/null` can be used to specify an empty/null config file. It can be used to short-circuit loading of default config files.
+-
+-      --windows-store-name <STORE>
+-          Windows Store name to operate on
+-          
+-          [default: user]
+-          [possible values: user, machine, service]
+-
+-  -P, --profile <PROFILE>
+-          Configuration profile to load.
+-          
+-          If not specified, the implicit "default" profile is loaded.
+-
+-  -v, --verbose...
+-          Increase logging verbosity. Can be specified multiple times
+-
+-  -h, --help
+-          Print help (see a summary with '-h')
+-
+-```

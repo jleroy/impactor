@@ -17,7 +17,7 @@ lazy_static! {
 
 fn build_archive(archive: &Path) -> Result<Archive<Box<dyn Read>>, DecompressError> {
     let fd = BufReader::new(File::open(archive)?);
-    let out: Archive<Box<dyn Read>> = Archive::new(Box::new(xz2::bufread::XzDecoder::new(fd)));
+    let out: Archive<Box<dyn Read>> = Archive::new(Box::new(liblzma::bufread::XzDecoder::new(fd)));
     Ok(out)
 }
 
