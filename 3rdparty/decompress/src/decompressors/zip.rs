@@ -1,6 +1,7 @@
 use std::{
     fs::File,
     io::{self, BufReader},
+    os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
 };
 
@@ -118,13 +119,9 @@ impl Decompressor for Zip {
                 files.push(outpath.to_string_lossy().to_string());
             }
             // Get and Set permissions
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                if let Some(mode) = file.unix_mode() {
-                    let mode = normalize_mode(mode);
-                    fs::set_permissions(&outpath, fs::Permissions::from_mode(mode))?;
-                }
+            if let Some(mode) = file.unix_mode() {
+                let mode = normalize_mode(mode);
+                fs::set_permissions(&outpath, fs::Permissions::from_mode(mode))?;
             }
         }
         Ok(Decompression { id: "zip", files })

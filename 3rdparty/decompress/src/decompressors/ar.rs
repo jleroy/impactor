@@ -3,6 +3,9 @@ use crate::{DecompressError, Decompression, Decompressor, ExtractOpts, Listing};
 use ar::Archive;
 use lazy_static::lazy_static;
 use regex::Regex;
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Component, PathBuf};
 use std::{fs, io};
 use std::{
@@ -55,14 +58,7 @@ impl Decompressor for Ar {
             let entry = entry?;
             let header = entry.header();
 
-            let filepath = {
-                #[cfg(unix)]
-                {
-                    use std::ffi::OsStr;
-                    use std::os::unix::prelude::OsStrExt;
-                    PathBuf::from(OsStr::from_bytes(header.identifier()))
-                }
-            };
+            let filepath = PathBuf::from(OsStr::from_bytes(header.identifier()));
             entries.push(filepath.to_string_lossy().to_string());
         }
         Ok(Listing { id: "ar", entries })
@@ -86,14 +82,7 @@ impl Decompressor for Ar {
             let entry = entry?;
             let header = entry.header();
 
-            let filepath = {
-                #[cfg(unix)]
-                {
-                    use std::ffi::OsStr;
-                    use std::os::unix::prelude::OsStrExt;
-                    PathBuf::from(OsStr::from_bytes(header.identifier()))
-                }
-            };
+            let filepath = PathBuf::from(OsStr::from_bytes(header.identifier()));
 
             if filepath.components().any(|component| match component {
                 Component::ParentDir | Component::RootDir | Component::Prefix(..) => true,
@@ -113,19 +102,13 @@ impl Decompressor for Ar {
                 continue;
             }
 
-            #[cfg(unix)]
-            let mode = entry.header().mode();
+            let mode = normalize_mode(entry.header().mode());
 
             let mut outfile = fs::File::create(&outpath)?;
             io::copy(&mut BufReader::new(entry), &mut outfile)?;
             files.push(outpath.to_string_lossy().to_string());
 
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let mode = normalize_mode(mode);
-                fs::set_permissions(&outpath, fs::Permissions::from_mode(mode))?;
-            }
+            fs::set_permissions(&outpath, fs::Permissions::from_mode(mode))?;
         }
         Ok(Decompression { id: "ar", files })
     }

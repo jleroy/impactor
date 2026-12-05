@@ -87,21 +87,20 @@ pub unsafe fn fstat(fildes: libc::c_int, buf: *mut StatLinux) -> libc::c_int {
 
 #[sysv64]
 pub unsafe fn open(path: *const libc::c_char, oflag: libc::c_int) -> libc::c_int {
-    let mut win_flag = 0; // binary mode
+    // Translate the Linux open flags used by the Android library to macOS ones
+    let mut flags = 0;
 
     if oflag & 0o100 != 0 {
-        win_flag |= O_CREAT;
+        flags |= O_CREAT;
     }
 
     if oflag & 0o1 == 1 {
-        win_flag |= O_WRONLY;
+        flags |= O_WRONLY;
     } else if oflag & 0o2 != 0 {
-        win_flag |= O_RDWR;
+        flags |= O_RDWR;
     } else {
-        win_flag |= O_RDONLY;
+        flags |= O_RDONLY;
     }
 
-    let val = open_macos(path, win_flag);
-
-    val
+    open_macos(path, flags)
 }
