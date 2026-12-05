@@ -2,8 +2,8 @@
 name = "omnisette"
 edition.workspace = true
 version.workspace = true
-authors.workspace = true
-license.workspace = true
+# Fork of omnisette from SideStore/apple-private-apis (see README.md); keeps the upstream license
+license = "MPL-2.0"
 repository.workspace = true
 
 [features]
