@@ -16,9 +16,6 @@ pub(crate) fn build_tray_icon(menu: &Menu) -> TrayIcon {
 }
 
 fn load_icon() -> Icon {
-    #[cfg(target_os = "windows")]
-    let bytes = include_bytes!("./tray_colored.png");
-    #[cfg(all(not(target_os = "windows")))]
     let bytes = include_bytes!("./tray.png");
     let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
         .expect("Failed to load icon bytes")

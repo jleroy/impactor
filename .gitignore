@@ -7,7 +7,6 @@
 /shared-modules
 /.direnv
 
-*.exe
 *.DS_Store
 state.plist
 .zsign_cache

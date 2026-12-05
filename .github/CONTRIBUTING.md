@@ -62,11 +62,6 @@ sudo dnf install clang-devel pkg-config gtk3-devel libpng-devel libjpeg-devel me
 
 - [Xcode](https://developer.apple.com/xcode/) or [Command Line Tools](https://developer.apple.com/download/all/).
 
-#### Windows Requirements
-
-- [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio-2022).
-- Windows 10/11 SDK.
-
 ### Contributing
 
 - Make sure your contributions stay isolated in their own branch, and not `main`.

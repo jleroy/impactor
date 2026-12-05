@@ -1,21 +1,21 @@
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::io::{Read, Write};
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 const RELAUNCH_SIGNAL: &[u8] = b"show";
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 const RELAUNCH_PORT_FILE: &str = "relaunch.port";
 #[cfg(target_os = "macos")]
 const SINGLE_INSTANCE_FILE: &str = "single-instance.lock";
 
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn relaunch_port_path() -> std::path::PathBuf {
     crate::defaults::get_data_path().join(RELAUNCH_PORT_FILE)
 }
 
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(target_os = "linux")]
 pub(crate) fn single_instance_key() -> String {
     crate::APP_NAME.to_string()
 }
@@ -28,7 +28,7 @@ pub(crate) fn single_instance_key() -> String {
         .into_owned()
 }
 
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) fn notify_running_instance() -> Result<(), String> {
     let port_contents =
         std::fs::read_to_string(relaunch_port_path()).map_err(|e| format!("read port: {e}"))?;
@@ -44,7 +44,7 @@ pub(crate) fn notify_running_instance() -> Result<(), String> {
         .map_err(|e| format!("send signal: {e}"))
 }
 
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) fn start_listener<F>(on_relaunch: F) -> Result<(), String>
 where
     F: Fn() + Send + Sync + 'static,

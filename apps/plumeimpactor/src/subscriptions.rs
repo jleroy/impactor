@@ -170,7 +170,7 @@ pub(crate) fn certificate_reset_subscription() -> Subscription<Message> {
     })
 }
 
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) fn relaunch_subscription() -> Subscription<Message> {
     Subscription::run(|| {
         iced::stream::channel(
@@ -196,7 +196,7 @@ pub(crate) fn relaunch_subscription() -> Subscription<Message> {
     })
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(crate) fn relaunch_subscription() -> Subscription<Message> {
     Subscription::none()
 }
