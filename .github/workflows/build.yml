@@ -35,7 +35,7 @@ jobs:
           mkdir -p dist/dmg
           mv dist/${{ env.BUNDLE_NAME }}.app dist/dmg/
           codesign --deep --force --sign - dist/dmg/${{ env.BUNDLE_NAME }}.app
-          codesign --force --sign - dist/${{ env.BINARY_NAME_CLI }}
+          codesign --force --sign - --identifier dev.khcrysalis.plumesign dist/${{ env.BINARY_NAME_CLI }}
           codesign --verify --deep --strict dist/dmg/${{ env.BUNDLE_NAME }}.app
           codesign --verify --strict dist/${{ env.BINARY_NAME_CLI }}
 
