@@ -55,7 +55,7 @@ impl Decompressor for Xz {
         _opts: &ExtractOpts,
     ) -> Result<Decompression, DecompressError> {
         let fd = BufReader::new(File::open(archive)?);
-        let dec = xz2::bufread::XzDecoder::new(fd);
+        let dec = liblzma::bufread::XzDecoder::new(fd);
         if !Path::new(to).exists() {
             let _res = fs::create_dir_all(to);
         }

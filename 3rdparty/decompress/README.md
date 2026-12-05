@@ -12,7 +12,7 @@ Changes from upstream:
 - Remove RAR support (`unrar`)
 - Remove the per-format Cargo features: all decompressors are always built
 - Update dependencies (`zip`, `zstd`, `bzip2`, `derive_builder`, `infer`,
-  `thiserror`) and switch from `xz` to `xz2`
+  `thiserror`) and switch from `xz` to `liblzma`
 - Anchor the `xz` file name pattern (`\.xz$`)
 - Remove Windows-specific code
 - Remove the crate documentation, tests and examples

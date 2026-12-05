@@ -31,7 +31,7 @@ pbkdf2 = "0.13"
 hmac = "0.13"
 rsa = "0.9"
 # Certificates
-x509-certificate = "0.24"
+x509-certificate = "0.25"
 pem = "3.0"
 pem-rfc7468 = "0.7"
 rcgen = "0.12"

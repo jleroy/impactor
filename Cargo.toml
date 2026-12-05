@@ -40,7 +40,7 @@ idevice = { git = "https://github.com/jkcoxson/idevice", rev = "5171e34e3a236842
     "ring",
 ] }
 plist = "1.8"
-goblin = "0.9"
+goblin = "0.10"
 # Errors
 env_logger = "0.11"
 log = "0.4"
@@ -76,4 +76,5 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1" }
 
 [patch.crates-io]
-apple-codesign = { path = "3rdparty/apple-codesign-0.29.0" }
+apple-codesign = { path = "3rdparty/apple-codesign" }
+apple-xar = { path = "3rdparty/apple-xar" }

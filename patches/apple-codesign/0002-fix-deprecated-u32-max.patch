@@ -1,0 +1,22 @@
+From: Jonathan Leroy
+Subject: [PATCH] fix: replace deprecated core::u32::MAX
+
+Use the u32::MAX associated constant instead of the deprecated
+core::u32::MAX module constant.
+---
+ src/cryptography.rs |    2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/cryptography.rs b/src/cryptography.rs
+index f6a1dda..5d34797 100644
+--- a/src/cryptography.rs
++++ b/src/cryptography.rs
+@@ -897,7 +897,7 @@ fn mgf1_xor(out: &mut [u8], digest: &mut dyn DynDigest, seed: &[u8]) {
+     let mut counter = [0u8; 4];
+     let mut i = 0;
+ 
+-    const MAX_LEN: u64 = core::u32::MAX as u64 + 1;
++    const MAX_LEN: u64 = u32::MAX as u64 + 1;
+     assert!(out.len() as u64 <= MAX_LEN);
+ 
+     while i < out.len() {
