@@ -20,7 +20,7 @@ Changes from upstream:
   identity (`LOOKUP_CLIENT_INFO`), instead of an Xcode identity on every
   request
 - Remove the AOSKit provider (`aos_kit.rs`) and the legacy remote anisette
-  provider (`remote_anisette.rs`)
+  provider (`remote_anisette.rs`), with their Cargo features and settings
 - Remove the synchronous API: the async API is always used
 - Remove Windows and Linux support: only macOS on Apple Silicon is supported,
   and the local provider always loads the `arm64-v8a` Android libraries
