@@ -11,56 +11,11 @@ env:
   BUNDLE_NAME: Impactor
 
 jobs:
-  build-macos-slices:
-    strategy:
-      matrix:
-        include:
-          - target: aarch64-apple-darwin
-            arch: arm
-            suffix: arm64
-            runner: macos-latest
-          - target: x86_64-apple-darwin
-            arch: intel
-            suffix: x86_64
-            runner: macos-latest
-
-    runs-on: ${{ matrix.runner }}
+  build-macos:
+    runs-on: macos-latest # Apple Silicon (arm64)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-
-      - name: Build binaries (${{ matrix.arch }})
-        run: |
-          cargo build --bins --workspace --release --target "${{ matrix.target }}"
-          mkdir -p dist
-          cp "target/${{ matrix.target }}/release/plumeimpactor" "dist/plumeimpactor-macos-${{ matrix.suffix }}"
-          cp "target/${{ matrix.target }}/release/plumesign" "dist/plumesign-macos-${{ matrix.suffix }}"
-
-      - name: Upload ${{ matrix.arch }} Slice
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-macos-slice-${{ matrix.arch }}
-          path: dist/*
-
-  build-macos-universal:
-    runs-on: macos-latest
-    needs: [build-macos-slices]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Get ARM Slice
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-macos-slice-arm
-          path: dist/slices
-
-      - name: Get Intel Slice
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-macos-slice-intel
-          path: dist/slices
 
       - name: Setup Certificates
         uses: apple-actions/import-codesign-certs@5142e029c445c10ffc7149d172e540235a065466 # v7.0.0
@@ -72,10 +27,9 @@ jobs:
         run: |
           brew install create-dmg
 
-      - name: Create Universal Binary
+      - name: Build binaries and bundle
         run: |
-          make macos BIN1=dist/slices/${{ env.BINARY_NAME }}-macos-arm64 BIN2=dist/slices/${{ env.BINARY_NAME }}-macos-x86_64 BUNDLE=1 ARCH=universal
-          make macos BIN1=dist/slices/${{ env.BINARY_NAME_CLI }}-macos-arm64 BIN2=dist/slices/${{ env.BINARY_NAME_CLI }}-macos-x86_64 ARCH=universal
+          make macos PROFILE=release BUNDLE=1
 
       - name: Codesign
         run: |
@@ -96,32 +50,32 @@ jobs:
             --icon ${{ env.BUNDLE_NAME }}.app 160 155 \
             --hide-extension "${{ env.BUNDLE_NAME }}.app" \
             --app-drop-link 350 155 \
-            dist/${{ env.BUNDLE_NAME }}-macos-universal.dmg dist/dmg
+            dist/${{ env.BUNDLE_NAME }}.dmg dist/dmg
 
       - name: Notarize DMG
         run: |
-          xcrun notarytool submit dist/${{ env.BUNDLE_NAME }}-macos-universal.dmg --apple-id "${{ secrets.APPLE_ID_EMAIL }}" --password "${{ secrets.APPLE_ID_PASSWORD }}" --team-id "${{ secrets.APPLE_ID_TEAM }}" --wait
-          xcrun stapler staple dist/${{ env.BUNDLE_NAME }}-macos-universal.dmg
+          xcrun notarytool submit dist/${{ env.BUNDLE_NAME }}.dmg --apple-id "${{ secrets.APPLE_ID_EMAIL }}" --password "${{ secrets.APPLE_ID_PASSWORD }}" --team-id "${{ secrets.APPLE_ID_TEAM }}" --wait
+          xcrun stapler staple dist/${{ env.BUNDLE_NAME }}.dmg
 
-      - name: Upload Universal DMG
+      - name: Upload DMG
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: ${{ env.BINARY_NAME }}-macos-universal
+          name: ${{ env.BINARY_NAME }}
           path: |
-            dist/${{ env.BUNDLE_NAME }}-macos-universal.dmg
-            dist/${{ env.BINARY_NAME_CLI }}-macos-universal
+            dist/${{ env.BUNDLE_NAME }}.dmg
+            dist/${{ env.BINARY_NAME_CLI }}
 
   release:
     runs-on: ubuntu-24.04
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [build-macos-universal]
+    needs: [build-macos]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Download MacOS Universal Artifact
+      - name: Download macOS arm64 Artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
         with:
-          name: ${{ env.BINARY_NAME }}-macos-universal
+          name: ${{ env.BINARY_NAME }}
           path: prepare/
 
       - name: Prepare Uploads

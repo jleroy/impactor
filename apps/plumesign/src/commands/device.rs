@@ -39,32 +39,22 @@ pub struct DeviceArgs {
     /// App identifier for the app to use for pairing record installation (optional, will prompt if not provided)
     #[arg(long = "pairing-app-identifier", value_name = "IDENTIFIER")]
     pub pairing_app_identifier: Option<String>,
-    /// Install to connected Mac (arm64 only)
-    #[cfg(target_arch = "aarch64")]
+    /// Install to connected Mac
     #[arg(short = 'm', long = "mac", value_name = "MAC", conflicts_with = "udid")]
     pub mac: bool,
 }
 
 pub async fn execute(args: DeviceArgs) -> Result<()> {
-    let device = {
-        #[cfg(target_arch = "aarch64")]
-        {
-            if args.mac {
-                Device {
-                    name: "My Mac".to_string(),
-                    udid: String::new(),
-                    device_id: 0,
-                    usbmuxd_device: None,
-                    is_mac: true,
-                }
-            } else {
-                select_device(args.udid).await?
-            }
+    let device = if args.mac {
+        Device {
+            name: "My Mac".to_string(),
+            udid: String::new(),
+            device_id: 0,
+            usbmuxd_device: None,
+            is_mac: true,
         }
-        #[cfg(not(target_arch = "aarch64"))]
-        {
-            select_device(args.udid).await?
-        }
+    } else {
+        select_device(args.udid).await?
     };
 
     if let Some(app_path) = args.install {
@@ -77,7 +67,6 @@ pub async fn execute(args: DeviceArgs) -> Result<()> {
                 .clone();
         }
 
-        #[cfg(target_arch = "aarch64")]
         if args.mac {
             log::info!("Installing app at {:?} to connected Mac", app_path);
             plume_utils::install_app_mac(&app_path).await?;

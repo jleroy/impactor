@@ -84,13 +84,6 @@ impl StoreServicesCoreADIProxy<'_> {
 
             let library_path = library_path.canonicalize()?;
 
-            #[cfg(target_arch = "x86_64")]
-            const ARCH: &str = "x86_64";
-            #[cfg(target_arch = "x86")]
-            const ARCH: &str = "x86";
-            #[cfg(target_arch = "arm")]
-            const ARCH: &str = "armeabi-v7a";
-            #[cfg(target_arch = "aarch64")]
             const ARCH: &str = "arm64-v8a";
 
             let native_library_path = library_path.join("lib").join(ARCH);

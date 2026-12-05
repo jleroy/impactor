@@ -41,8 +41,8 @@ pub struct Device {
     pub udid: String,
     pub device_id: u32,
     pub usbmuxd_device: Option<UsbmuxdDevice>,
-    // On x86_64 macs, `is_mac` variable should never be true
-    // since its only true if the device is added manually.
+    // `is_mac` is only true for this Mac, which is added manually
+    // (it is never reported by usbmuxd).
     pub is_mac: bool,
 }
 
@@ -400,7 +400,6 @@ pub async fn get_device_for_id(device_id: &str) -> Result<Device, Error> {
     Ok(Device::new(usbmuxd_device).await)
 }
 
-#[cfg(target_arch = "aarch64")]
 pub async fn install_app_mac(app_path: &PathBuf) -> Result<(), Error> {
     use crate::copy_dir_recursively;
     use std::env;
@@ -449,10 +448,5 @@ pub async fn install_app_mac(app_path: &PathBuf) -> Result<(), Error> {
         .await
         .map_err(|_| Error::BundleFailedToCopy(applications_dir.to_string_lossy().into_owned()))?;
 
-    Ok(())
-}
-
-#[cfg(not(target_arch = "aarch64"))]
-pub async fn install_app_mac(_app_path: &PathBuf) -> Result<(), Error> {
     Ok(())
 }
