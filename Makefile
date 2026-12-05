@@ -16,7 +16,6 @@ macos:
 	@cp target/$(PROFILE)/plumesign dist/plumesign
 ifeq ($(BUNDLE),1)
 	@cp -R package/macos/Impactor.app dist/Impactor.app
-	@vtool -arch arm64 -set-build-version 1 26.0 26.0 -output dist/plumeimpactor dist/plumeimpactor
 	@cp dist/plumeimpactor dist/Impactor.app/Contents/MacOS/Impactor
 	@chmod +x dist/Impactor.app/Contents/MacOS/Impactor
 	@strip dist/Impactor.app/Contents/MacOS/Impactor
