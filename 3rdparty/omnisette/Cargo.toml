@@ -8,10 +8,8 @@ repository.workspace = true
 
 [features]
 remote-anisette = []
-async = ["dep:async-trait"]
-default = ["remote-anisette", "dep:remove-async-await"]
+default = ["remote-anisette"]
 remote-anisette-v3 = [
-    "async",
     "dep:serde",
     "dep:serde_json",
     "dep:tokio-tungstenite",
@@ -33,8 +31,7 @@ uuid.workspace = true
 android-loader = { git = "https://github.com/Dadoum/android-loader", branch = "bigger_pages" }
 libc = "0.2"
 log.workspace = true
-async-trait = { version = "0.1", optional = true }
-remove-async-await = { version = "1.0", optional = true }
+async-trait = "0.1"
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 tokio-tungstenite = { version = "0.27.0", optional = true, features = [
@@ -43,10 +40,6 @@ tokio-tungstenite = { version = "0.27.0", optional = true, features = [
 futures-util = { version = "0.3.28", optional = true }
 chrono = { workspace = true, optional = true }
 anyhow = "1.0"
-
-dlopen2 = "0.4"
-objc = "0.2"
-objc-foundation = "0.1"
 
 [dev-dependencies]
 tokio.workspace = true

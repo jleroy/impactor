@@ -1,7 +1,5 @@
 //! A library to generate "anisette" data. Docs are coming soon.
 //!
-//! If you want an async API, enable the `async` feature.
-//!
 //! If you want remote anisette, make sure the `remote-anisette` feature is enabled. (it's currently on by default)
 
 use crate::adi_proxy::{ADIProxyAnisetteProvider, ConfigurableADIProxy};
@@ -193,25 +191,5 @@ mod tests {
         )
         .is_ok()
         {}
-    }
-
-    #[cfg(not(feature = "async"))]
-    #[test]
-    fn fetch_anisette_auto() -> Result<()> {
-        use crate::{AnisetteConfiguration, AnisetteHeaders};
-        use log::info;
-        use std::path::PathBuf;
-
-        crate::tests::init_logger();
-
-        let mut provider = AnisetteHeaders::get_anisette_headers_provider(
-            AnisetteConfiguration::new()
-                .set_configuration_path(PathBuf::new().join("anisette_test")),
-        )?;
-        info!(
-            "Headers: {:?}",
-            provider.provider.get_authentication_headers()?
-        );
-        Ok(())
     }
 }

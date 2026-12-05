@@ -36,8 +36,8 @@ pub(crate) fn default_window_settings() -> window::Settings {
 }
 
 pub fn get_data_path() -> PathBuf {
-    let base = env::var("XDG_CONFIG_HOME")
-        .unwrap_or_else(|_| env::var("HOME").unwrap() + "/.config");
+    let base =
+        env::var("XDG_CONFIG_HOME").unwrap_or_else(|_| env::var("HOME").unwrap() + "/.config");
 
     let dir = Path::new(&base).join("PlumeImpactor");
 
