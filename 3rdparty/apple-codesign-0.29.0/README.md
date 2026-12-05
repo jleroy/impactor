@@ -1,39 +1,16 @@
 # apple-codesign
 
-`apple-codesign` is a crate implementing functionality related to code signing
-on Apple platforms.
+Patched copy of the [`apple-codesign`](
+https://github.com/indygreg/apple-platform-rs/tree/main/apple-codesign) crate
+by Gregory Szorc, licensed under the Mozilla Public License 2.0 (see `LICENSE`).
 
-All functionality is implemented in pure Rust and doesn't require any 3rd party
-or proprietary software nor do we require running on Apple platforms.
+Based on the apple-codesign 0.29.0 release published on crates.io, built
+from upstream commit `2312b1e` (2024-11-29). 
 
-We believe this crate provides the most comprehensive implementation of Apple
-code signing outside the canonical Apple tools. We have support for the following
-features:
+Changes from upstream:
 
-* Signing Mach-O binaries (the executable file format on Apple operating systems).
-* Signing, notarizing, and stapling directory bundles (e.g. `.app` directories).
-* Signing, notarizing, and stapling XAR archives / `.pkg` installers.
-* Signing, notarizing, and stapling DMG disk images.
-
-What this all means is that you can sign, notarize, and release Apple software
-from anywhere you can get the Rust crate to compile. Linux, Windows, and macOS
-are officially supported by other operating systems (like BSDs) should work as
-well.
-
-See the crate documentation at https://docs.rs/apple-codesign/latest/apple_codesign/
-and the end-user documentation at
-https://gregoryszorc.com/docs/apple-codesign/main/ for more.
-
-# `rcodesign` CLI
-
-This crate defines an `rcodesign` binary which provides a CLI interface to
-some of the crate's capabilities. To install:
-
-```bash
-# From a Git checkout
-$ cargo run --bin rcodesign -- --help
-$ cargo install --bin rcodesign
-
-# Remote install.
-$ cargo install --git https://github.com/indygreg/apple-platform-rs --branch main --bin rcodesign apple-codesign
-```
+- Set the permissions of Mach-O files to `0o755` before signing them (bundle
+  Mach-O files, the main executable and standalone binaries)
+- Allow signing bundles whose `Info.plist` has no bundle identifier
+- Export all of `macho_universal` (not only `UniversalBinaryBuilder`)
+- Add `MachFile::iter_macho_mut()` and `MachFile::nth_macho_mut()`
