@@ -7,8 +7,6 @@ license = "MPL-2.0"
 repository.workspace = true
 
 [features]
-remote-anisette = []
-default = ["remote-anisette"]
 remote-anisette-v3 = [
     "dep:serde",
     "dep:serde_json",
@@ -16,7 +14,6 @@ remote-anisette-v3 = [
     "dep:futures-util",
     "dep:chrono",
 ]
-aos-kit = []
 
 [dependencies]
 sha2.workspace = true

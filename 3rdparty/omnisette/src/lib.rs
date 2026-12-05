@@ -1,6 +1,6 @@
 //! A library to generate "anisette" data. Docs are coming soon.
 //!
-//! If you want remote anisette, make sure the `remote-anisette` feature is enabled. (it's currently on by default)
+//! Remote anisette (SideStore anisette v3 protocol) requires the `remote-anisette-v3` feature.
 
 use crate::adi_proxy::{ADIProxyAnisetteProvider, ConfigurableADIProxy};
 use crate::anisette_headers_provider::AnisetteHeadersProvider;
@@ -53,8 +53,6 @@ pub enum AnisetteError {
     Anyhow(#[from] anyhow::Error),
 }
 
-pub const DEFAULT_ANISETTE_URL: &str = "https://ani.f1sh.me/";
-
 pub const DEFAULT_ANISETTE_URL_V3: &str = "https://mac-ani.jkcoxson.com";
 
 /// Presented instead of a refused Mac from a remote anisette server (iloader's identity).
@@ -65,7 +63,6 @@ pub const CURRENT_MAC_USER_AGENT: &str = "akd/1.0 CFNetwork/3896.200.61 Darwin/2
 
 #[derive(Clone, Debug)]
 pub struct AnisetteConfiguration {
-    anisette_url: String,
     anisette_url_v3: String,
     configuration_path: PathBuf,
     macos_serial: String,
@@ -80,24 +77,14 @@ impl Default for AnisetteConfiguration {
 impl AnisetteConfiguration {
     pub fn new() -> AnisetteConfiguration {
         AnisetteConfiguration {
-            anisette_url: DEFAULT_ANISETTE_URL.to_string(),
             anisette_url_v3: DEFAULT_ANISETTE_URL_V3.to_string(),
             configuration_path: PathBuf::new(),
             macos_serial: "0".to_string(),
         }
     }
 
-    pub fn anisette_url(&self) -> &String {
-        &self.anisette_url
-    }
-
     pub fn configuration_path(&self) -> &PathBuf {
         &self.configuration_path
-    }
-
-    pub fn set_anisette_url(mut self, anisette_url: String) -> AnisetteConfiguration {
-        self.anisette_url = anisette_url;
-        self
     }
 
     pub fn set_macos_serial(mut self, macos_serial: String) -> AnisetteConfiguration {
