@@ -13,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Download CreateDMG
         run: |
@@ -34,7 +35,7 @@ jobs:
           mkdir -p dist/dmg
           mv dist/${{ env.BUNDLE_NAME }}.app dist/dmg/
           codesign --deep --force --sign - dist/dmg/${{ env.BUNDLE_NAME }}.app
-          codesign --force --sign - dist/${{ env.BINARY_NAME_CLI }}
+          codesign --force --sign - --identifier dev.khcrysalis.plumesign dist/${{ env.BINARY_NAME_CLI }}
           codesign --verify --deep --strict dist/dmg/${{ env.BUNDLE_NAME }}.app
           codesign --verify --strict dist/${{ env.BINARY_NAME_CLI }}
 
