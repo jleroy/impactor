@@ -2,7 +2,6 @@
 /tests
 /target
 /upload
-/.direnv
 
 *.DS_Store
 state.plist
