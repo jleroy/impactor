@@ -1,10 +1,7 @@
-#[cfg(target_os = "macos")]
 use std::sync::atomic::{AtomicBool, Ordering};
 
-#[cfg(target_os = "macos")]
 static APP_WAS_ACTIVE: AtomicBool = AtomicBool::new(false);
 
-#[cfg(target_os = "macos")]
 pub(crate) fn set_main_window_visible(visible: bool) {
     use objc2::MainThreadMarker;
     use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
@@ -26,7 +23,6 @@ pub(crate) fn set_main_window_visible(visible: bool) {
     }
 }
 
-#[cfg(target_os = "macos")]
 pub(crate) fn reset_activation_state() {
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSApplication;
@@ -39,7 +35,6 @@ pub(crate) fn reset_activation_state() {
     APP_WAS_ACTIVE.store(app.isActive(), Ordering::Relaxed);
 }
 
-#[cfg(target_os = "macos")]
 pub(crate) fn activation_reopen_requested() -> bool {
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSApplication;
@@ -53,15 +48,4 @@ pub(crate) fn activation_reopen_requested() -> bool {
     let was_active = APP_WAS_ACTIVE.swap(is_active, Ordering::Relaxed);
 
     is_active && !was_active
-}
-
-#[cfg(not(target_os = "macos"))]
-pub(crate) fn set_main_window_visible(_visible: bool) {}
-
-#[cfg(not(target_os = "macos"))]
-pub(crate) fn reset_activation_state() {}
-
-#[cfg(not(target_os = "macos"))]
-pub(crate) fn activation_reopen_requested() -> bool {
-    false
 }

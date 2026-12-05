@@ -47,9 +47,6 @@ pub enum Message {
     // Tray
     TrayMenuClicked(tray_icon::menu::MenuId),
     TrayIconClicked,
-    #[cfg(target_os = "linux")]
-    GtkTick,
-    #[cfg(target_os = "macos")]
     MacOsActivationTick,
 
     // Refresh operations
@@ -359,12 +356,6 @@ impl Impactor {
                     Task::none()
                 }
             }
-            #[cfg(target_os = "linux")]
-            Message::GtkTick => {
-                while gtk::glib::MainContext::default().iteration(false) {}
-                Task::none()
-            }
-            #[cfg(target_os = "macos")]
             Message::MacOsActivationTick => {
                 if self.main_window.is_none() && crate::macos_app::activation_reopen_requested() {
                     Task::done(Message::RelaunchRequested)

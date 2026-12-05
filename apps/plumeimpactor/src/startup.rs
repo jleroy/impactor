@@ -2,9 +2,6 @@ use std::path::PathBuf;
 
 use auto_launcher::AutoLaunchBuilder;
 
-#[cfg(target_os = "linux")]
-use auto_launcher::LinuxLaunchMode;
-#[cfg(target_os = "macos")]
 use auto_launcher::MacOSLaunchMode;
 
 pub(crate) const TRAY_ONLY_ARG: &str = "--tray";
@@ -38,11 +35,7 @@ fn build_auto_launcher() -> Result<auto_launcher::AutoLaunch, String> {
     builder.set_app_path(&app_path_string);
     builder.set_args(&[TRAY_ONLY_ARG]);
 
-    #[cfg(target_os = "macos")]
     builder.set_macos_launch_mode(MacOSLaunchMode::LaunchAgent);
-
-    #[cfg(target_os = "linux")]
-    builder.set_linux_launch_mode(LinuxLaunchMode::XdgAutostart);
 
     builder.build().map_err(|e| e.to_string())
 }

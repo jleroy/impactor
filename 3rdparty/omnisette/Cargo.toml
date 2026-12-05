@@ -44,7 +44,6 @@ futures-util = { version = "0.3.28", optional = true }
 chrono = { workspace = true, optional = true }
 anyhow = "1.0"
 
-[target.'cfg(target_os = "macos")'.dependencies]
 dlopen2 = "0.4"
 objc = "0.2"
 objc-foundation = "0.1"

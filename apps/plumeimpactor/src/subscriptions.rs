@@ -24,7 +24,7 @@ pub(crate) fn device_listener() -> Subscription<Message> {
                         .unwrap();
 
                     rt.block_on(async move {
-                        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+                        #[cfg(target_arch = "aarch64")]
                         {
                             if let Some(mac_udid) = plume_gestalt::get_udid() {
                                 let _ = tx.unbounded_send(Message::DeviceConnected(Device {
@@ -103,15 +103,7 @@ pub(crate) fn tray_subscription() -> Subscription<Message> {
                             }
                         }
 
-                        #[cfg(target_os = "linux")]
-                        {
-                            let _ = tx.unbounded_send(Message::GtkTick);
-                        }
-
-                        #[cfg(target_os = "macos")]
-                        {
-                            let _ = tx.unbounded_send(Message::MacOsActivationTick);
-                        }
+                        let _ = tx.unbounded_send(Message::MacOsActivationTick);
 
                         std::thread::sleep(std::time::Duration::from_millis(32));
                     }
@@ -170,7 +162,6 @@ pub(crate) fn certificate_reset_subscription() -> Subscription<Message> {
     })
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) fn relaunch_subscription() -> Subscription<Message> {
     Subscription::run(|| {
         iced::stream::channel(
@@ -194,11 +185,6 @@ pub(crate) fn relaunch_subscription() -> Subscription<Message> {
             },
         )
     })
-}
-
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-pub(crate) fn relaunch_subscription() -> Subscription<Message> {
-    Subscription::none()
 }
 
 pub(crate) fn file_hover_subscription() -> Subscription<Message> {

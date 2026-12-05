@@ -33,15 +33,9 @@
 			forAllSystems (pkgs: {
 					default =
 						pkgs.mkShell {
-							nativeBuildInputs = with pkgs;
-								[
-									pkg-config
-								]
-								++ (lib.lists.optionals stdenv.hostPlatform.isLinux [
-										gtk3
-										libayatana-appindicator
-										libappindicator
-									]);
+							nativeBuildInputs = with pkgs; [
+								pkg-config
+							];
 							buildInputs = with pkgs; [
 								nixd
 								alejandra
@@ -49,12 +43,6 @@
 										extensions = ["rust-src" "rust-analyzer"];
 									})
 							];
-							shellHook = with pkgs; (lib.optionalString stdenv.hostPlatform.isLinux ''
-									export LD_LIBRARY_PATH="${lib.makeLibraryPath [
-											libayatana-appindicator
-											libappindicator
-										]}:$LD_LIBRARY_PATH"
-								'');
 						};
 				});
 	};

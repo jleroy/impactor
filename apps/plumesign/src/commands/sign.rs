@@ -51,7 +51,7 @@ pub struct SignArgs {
     #[arg(long, short, value_name = "OUTPUT")]
     pub output: Option<PathBuf>,
     /// Install to connected Mac (arm64 only)
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    #[cfg(target_arch = "aarch64")]
     #[arg(short = 'm', long = "mac", value_name = "MAC", conflicts_with = "udid")]
     pub mac: bool,
 }
@@ -119,7 +119,7 @@ pub async fn execute(args: SignArgs) -> Result<()> {
     }
 
     let device = if args.register_and_install {
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        #[cfg(target_arch = "aarch64")]
         {
             if args.mac {
                 use plume_utils::Device;
@@ -139,7 +139,7 @@ pub async fn execute(args: SignArgs) -> Result<()> {
                 Some(select_device(args.udid).await?)
             }
         }
-        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        #[cfg(not(target_arch = "aarch64"))]
         {
             Some(select_device(args.udid).await?)
         }
@@ -166,7 +166,7 @@ pub async fn execute(args: SignArgs) -> Result<()> {
 
         if let Some(dev) = device {
             log::info!("Installing to device: {}", dev.name);
-            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            #[cfg(target_arch = "aarch64")]
             if args.mac {
                 plume_utils::install_app_mac(&bundle.bundle_dir()).await?;
             } else {
@@ -176,7 +176,7 @@ pub async fn execute(args: SignArgs) -> Result<()> {
                 .await?;
             }
 
-            #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+            #[cfg(not(target_arch = "aarch64"))]
             {
                 dev.install_app(bundle.bundle_dir(), |progress| async move {
                     log::info!("Installation progress: {}%", progress);

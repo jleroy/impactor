@@ -5,13 +5,7 @@
 [![GitHub License](https://img.shields.io/github/license/claration/Impactor?color=%23C96FAD)](https://github.com/claration/Impactor/blob/main/LICENSE)
 [![Sponsor Me](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86)](https://github.com/sponsors/claration)
 
-Open-source, cross-platform, and feature rich iOS sideloading application. Supporting macOS and Linux[^1].
-
-[^1]: On Linux, usbmuxd must be installed on your system. Don't worry though, it comes with most popular distributions by default already! However, due to some distributions [udev](https://man7.org/linux/man-pages/man7/udev.7.html) rules `usbmuxd` may stop running after no devices are connected causing Impactor to not detect the device after plugging it in. You can mitigate this by plugging your phone first then restarting the app. \
-\
-Auto-refresh will not work the same as it would on other platforms like macOS, due to `usbmuxd` lacking WiFi connectivity so it will attempt to do it automatically only when a device is plugged in, we are looking for a proper solution though.\
-\
-Some distributions (like Bazzite) may need you to run `sudo update-crypto-policies` so `usbmuxd` ends up detecting the device again.
+Open-source and feature rich iOS sideloading application for macOS.
 
 ![Demo of app](demo.png)
 
@@ -19,7 +13,6 @@ Some distributions (like Bazzite) may need you to run `sudo update-crypto-polici
 
 - User friendly and clean UI.
 - Supports installing [SideStore](https://github.com/SideStore/SideStore) and [LiveContainer](https://github.com/LiveContainer/LiveContainer) properly.
-- Supports Linux.
 - Sign and sideload applications on iOS 9.0+ & Mac with your Apple ID.
   - Installing with [AppSync](https://github.com/akemin-dayo/AppSync) is supported.
   - Installing with ipatool gotten ipa's is supported.
@@ -40,15 +33,7 @@ Some distributions (like Bazzite) may need you to run `sudo update-crypto-polici
 
 Visit [releases](https://github.com/claration/impactor/releases) and get the latest version for your computer.
 
-###### *This is also available on flathub & homebrew.*
-
-**Linux:**
-
-<a href="https://flathub.org/en/apps/dev.khcrysalis.PlumeImpactor">
-  <img src="https://dl.flathub.org/assets/badges/flathub-badge-en.svg" width="200px">
-</a>
-
-**macOS:**
+###### *This is also available on homebrew.*
 
 ```sh
 brew install --cask impactor
