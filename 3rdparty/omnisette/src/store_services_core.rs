@@ -395,23 +395,6 @@ mod tests {
     use log::info;
     use std::path::PathBuf;
 
-    #[cfg(not(feature = "async"))]
-    #[test]
-    fn fetch_anisette_ssc() -> Result<(), AnisetteError> {
-        crate::tests::init_logger();
-
-        let mut provider = AnisetteHeaders::get_ssc_anisette_headers_provider(
-            AnisetteConfiguration::new()
-                .set_configuration_path(PathBuf::new().join("anisette_test")),
-        )?;
-        info!(
-            "Headers: {:?}",
-            provider.provider.get_authentication_headers()?
-        );
-        Ok(())
-    }
-
-    #[cfg(feature = "async")]
     #[tokio::test]
     async fn fetch_anisette_ssc_async() -> Result<(), AnisetteError> {
         crate::tests::init_logger();
