@@ -8,10 +8,10 @@ mod windows;
 use std::collections::VecDeque;
 
 use iced::Length::Fill;
-use iced::widget::operation::{focus_next,focus_previous};
-use iced::widget::{button, column, container, pick_list, row, stack, text};
 use iced::event::{self, Event, Status};
 use iced::keyboard::{self, Key, key};
+use iced::widget::operation::{focus_next, focus_previous};
+use iced::widget::{button, column, container, pick_list, row, stack, text};
 use iced::window;
 use iced::{Element, Subscription, Task};
 
@@ -50,14 +50,8 @@ pub enum Message {
     MacOsActivationTick,
 
     // Refresh operations
-    RefreshAppNow {
-        udid: String,
-        app_path: String,
-    },
-    ForgetApp {
-        udid: String,
-        app_path: String,
-    },
+    RefreshAppNow { udid: String, app_path: String },
+    ForgetApp { udid: String, app_path: String },
     UpdateTrayMenu,
 
     // Window management
@@ -822,7 +816,9 @@ impl Impactor {
                     ..
                 }),
                 Status::Ignored,
-            ) => Some(Message::TabPressed { shift: modifiers.shift() }),
+            ) => Some(Message::TabPressed {
+                shift: modifiers.shift(),
+            }),
             _ => None,
         });
 
