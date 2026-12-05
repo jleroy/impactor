@@ -1,9 +1,7 @@
 ID := dev.khcrysalis.PlumeImpactor
-ifeq ($(shell uname -s),Darwin)
-OS := macos
-endif
 PROFILE ?= debug
 PREFIX ?= /usr/local
+APPDIR ?= /Applications
 
 BUNDLE ?= 0
 
@@ -28,6 +26,7 @@ ifeq ($(BUNDLE),1)
 endif
 
 install:
-ifeq ($(OS),darwin)
-	@cp -r ./dist/Impactor.app $(PREFIX)/Impactor.app
-endif
+	@rm -rf $(APPDIR)/Impactor.app
+	@cp -R ./dist/Impactor.app $(APPDIR)/Impactor.app
+	@mkdir -p $(PREFIX)/bin
+	@install -m 755 ./dist/plumesign $(PREFIX)/bin/plumesign
