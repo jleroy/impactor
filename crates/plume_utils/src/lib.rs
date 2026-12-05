@@ -80,12 +80,8 @@ pub async fn copy_dir_recursively(src: &Path, dst: &Path) -> Result<(), Error> {
         let dst_path = dst.join(entry.file_name());
 
         if file_type.is_symlink() {
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::symlink;
-                let target = fs::read_link(&src_path).await?;
-                symlink(&target, &dst_path)?;
-            }
+            let target = fs::read_link(&src_path).await?;
+            std::os::unix::fs::symlink(&target, &dst_path)?;
         } else if file_type.is_dir() {
             Box::pin(copy_dir_recursively(&src_path, &dst_path)).await?;
         } else if file_type.is_file() {

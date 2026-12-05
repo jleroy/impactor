@@ -1,4 +1,3 @@
-#[cfg(target_os = "macos")]
 mod posix_macos;
 
 use crate::AnisetteError;
@@ -346,12 +345,6 @@ impl ConfigurableADIProxy for StoreServicesCoreADIProxy<'_> {
 
 struct LoaderHelpers;
 
-#[cfg(all(target_family = "unix", not(target_os = "macos")))]
-use libc::{
-    chmod, close, free, fstat, ftruncate, gettimeofday, lstat, malloc, mkdir, open, read, strncpy,
-    umask, write,
-};
-#[cfg(target_os = "macos")]
 use posix_macos::*;
 
 static mut ERRNO: i32 = 0;

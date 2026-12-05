@@ -400,7 +400,7 @@ pub async fn get_device_for_id(device_id: &str) -> Result<Device, Error> {
     Ok(Device::new(usbmuxd_device).await)
 }
 
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(target_arch = "aarch64")]
 pub async fn install_app_mac(app_path: &PathBuf) -> Result<(), Error> {
     use crate::copy_dir_recursively;
     use std::env;
@@ -452,7 +452,7 @@ pub async fn install_app_mac(app_path: &PathBuf) -> Result<(), Error> {
     Ok(())
 }
 
-#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+#[cfg(not(target_arch = "aarch64"))]
 pub async fn install_app_mac(_app_path: &PathBuf) -> Result<(), Error> {
     Ok(())
 }

@@ -5595,7 +5595,6 @@ dependencies = [
  "current_locale",
  "env_logger",
  "futures",
- "gtk",
  "iced",
  "idevice",
  "image",
@@ -5618,7 +5617,6 @@ dependencies = [
  "tokio",
  "tray-icon",
  "uuid",
- "wgpu",
 ]
 
 [[package]]

@@ -48,16 +48,6 @@ cargo run --bin plumesign -- <args>
 
 Extra requirements are shown below for building if you don't have these already, and trust me, it is convoluted.
 
-#### Linux Requirements
-
-```sh
-# Ubuntu/Debian
-sudo apt-get install libclang-dev pkg-config libgtk-3-dev libpng-dev libjpeg-dev libgl1-mesa-dev libglu1-mesa-dev libxkbcommon-dev libexpat1-dev libtiff-dev
-
-# Fedora/RHEL
-sudo dnf install clang-devel pkg-config gtk3-devel libpng-devel libjpeg-devel mesa-libGL-devel mesa-libGLU-devel libxkbcommon-devel expat-devel libtiff-devel
-```
-
 #### macOS Requirements
 
 - [Xcode](https://developer.apple.com/xcode/) or [Command Line Tools](https://developer.apple.com/download/all/).
