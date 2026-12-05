@@ -5,7 +5,7 @@
 [![GitHub License](https://img.shields.io/github/license/claration/Impactor?color=%23C96FAD)](https://github.com/claration/Impactor/blob/main/LICENSE)
 [![Sponsor Me](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86)](https://github.com/sponsors/claration)
 
-Open-source and feature rich iOS sideloading application for macOS.
+Open-source and feature rich iOS sideloading application for Apple Silicon Macs.
 
 ![Demo of app](demo.png)
 

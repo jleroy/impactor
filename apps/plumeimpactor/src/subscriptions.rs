@@ -24,17 +24,14 @@ pub(crate) fn device_listener() -> Subscription<Message> {
                         .unwrap();
 
                     rt.block_on(async move {
-                        #[cfg(target_arch = "aarch64")]
-                        {
-                            if let Some(mac_udid) = plume_gestalt::get_udid() {
-                                let _ = tx.unbounded_send(Message::DeviceConnected(Device {
-                                    name: "This Mac".into(),
-                                    udid: mac_udid,
-                                    device_id: u32::MAX,
-                                    usbmuxd_device: None,
-                                    is_mac: true,
-                                }));
-                            }
+                        if let Some(mac_udid) = plume_gestalt::get_udid() {
+                            let _ = tx.unbounded_send(Message::DeviceConnected(Device {
+                                name: "This Mac".into(),
+                                udid: mac_udid,
+                                device_id: u32::MAX,
+                                usbmuxd_device: None,
+                                is_mac: true,
+                            }));
                         }
 
                         let Ok(mut muxer) = UsbmuxdConnection::default().await else {
