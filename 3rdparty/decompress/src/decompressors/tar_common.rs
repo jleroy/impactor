@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::{
     fs::{self},
     io::{self, BufReader, Read},
+    os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
 };
 
@@ -63,19 +64,14 @@ pub fn tar_extract(
 
             let mut outfile = fs::File::create(&outpath)?;
 
-            #[cfg(unix)]
             let h = entry.header().mode();
 
             io::copy(&mut BufReader::new(entry), &mut outfile)?;
             files.push(outpath.to_string_lossy().to_string());
 
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                if let Ok(mode) = h {
-                    let mode = normalize_mode(mode);
-                    fs::set_permissions(&outpath, fs::Permissions::from_mode(mode))?;
-                }
+            if let Ok(mode) = h {
+                let mode = normalize_mode(mode);
+                fs::set_permissions(&outpath, fs::Permissions::from_mode(mode))?;
             }
         }
     }
