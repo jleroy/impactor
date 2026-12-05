@@ -56,10 +56,6 @@ impl Decompressor for Ar {
             let header = entry.header();
 
             let filepath = {
-                #[cfg(windows)]
-                {
-                    PathBuf::from(String::from_utf8_lossy(header.identifier()).to_string())
-                }
                 #[cfg(unix)]
                 {
                     use std::ffi::OsStr;
@@ -91,10 +87,6 @@ impl Decompressor for Ar {
             let header = entry.header();
 
             let filepath = {
-                #[cfg(windows)]
-                {
-                    PathBuf::from(String::from_utf8_lossy(header.identifier()).to_string())
-                }
                 #[cfg(unix)]
                 {
                     use std::ffi::OsStr;

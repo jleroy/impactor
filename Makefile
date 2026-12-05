@@ -1,16 +1,10 @@
 ID := dev.khcrysalis.PlumeImpactor
-ifeq ($(OS),Windows_NT)
-OS := windows
-# TODO: i don't know how to get this on windows
-ARCH ?= x86_64
-else
 ARCH = $(shell uname -m)
 ifeq ($(shell uname -s),Linux)
 OS := linux
 endif
 ifeq ($(shell uname -s),Darwin)
 OS := macos
-endif
 endif
 PROFILE ?= debug
 PREFIX ?= /usr/local
@@ -22,8 +16,6 @@ BIN2 ?=
 
 APPIMAGE ?= 0
 APPIMAGE_APPDIR ?= /tmp/AppDir
-
-NSIS ?= 0
 
 FLATPAK ?= 0
 FLATPAK_BUILDER_TOOLS ?= /tmp/flatpak-builder-tools/
@@ -136,20 +128,6 @@ ifeq ($(APPIMAGE),1)
 	@rm /tmp/linuxdeploy.appimage
 	@mv Plume_Impactor-$(ARCH).AppImage dist/Impactor-$(SUFFIX).appimage
 	@rm -rf $(APPIMAGE_APPDIR)
-endif
-
-windows:
-	@cargo build --bins --workspace --$(PROFILE)
-	@mkdir -p dist
-	@mkdir -p dist/nsis
-	@cp target/$(PROFILE)/plumesign.exe dist/plumesign-$(SUFFIX).exe
-	@cp target/$(PROFILE)/plumeimpactor.exe dist/Impactor-$(SUFFIX)-portable.exe
-ifeq ($(NSIS),1)
-	@cp target/$(PROFILE)/plumeimpactor.exe dist/nsis/
-	@cp -r package/windows/* dist/nsis/
-	@VERSION=$$(awk '/\[workspace.package\]/,/^$$/' Cargo.toml | sed -nE 's/version *= *"([^"]*)".*/\1/p'); \
-		makensis -DAPPVERSION=$$VERSION dist/nsis/installer.nsi
-	@mv dist/nsis/installer.exe dist/Impactor-$(SUFFIX)-setup.exe
 endif
 
 install:

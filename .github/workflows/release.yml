@@ -40,88 +40,6 @@ jobs:
           name: ${{ env.BINARY_NAME }}-linux-${{ matrix.arch }}
           path: dist/*
 
-  build-windows:
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      matrix:
-        include:
-          - target: x86_64-pc-windows-gnu
-            arch: x86_64
-            runner: ubuntu-24.04
-          - target: i686-pc-windows-gnu
-            arch: x86
-            runner: ubuntu-24.04
-          - target: aarch64-pc-windows-msvc
-            arch: arm64
-            runner: windows-11-arm
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-
-      - name: Install mingw-w64 (x86_64/x86)
-        if: matrix.arch == 'x86_64' || matrix.arch == 'x86'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y mingw-w64 nasm
-
-      - name: Build binaries (Linux cross-compile)
-        if: matrix.arch != 'arm64'
-        run: |
-          cargo build --bins --workspace --release --target ${{ matrix.target }}
-          mkdir -p dist
-          cp target/${{ matrix.target }}/release/plumeimpactor.exe dist/Impactor-windows-${{ matrix.arch }}-portable.exe
-          cp target/${{ matrix.target }}/release/plumesign.exe dist/plumesign-windows-${{ matrix.arch }}.exe
-
-      - name: Build binaries (Windows ARM64 native)
-        if: matrix.arch == 'arm64'
-        shell: pwsh
-        run: |
-          cargo build --bins --workspace --release --target ${{ matrix.target }}
-          New-Item -ItemType Directory -Force -Path dist
-          Copy-Item "target/${{ matrix.target }}/release/plumeimpactor.exe" "dist/Impactor-windows-${{ matrix.arch }}-portable.exe"
-          Copy-Item "target/${{ matrix.target }}/release/plumesign.exe" "dist/plumesign-windows-${{ matrix.arch }}.exe"
-
-      - name: Upload Bundles
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-windows-${{ matrix.arch }}
-          path: dist/*.exe
-
-  build-windows-installer:
-    runs-on: windows-latest
-    needs: [build-windows]
-    strategy:
-      matrix:
-        arch: [x86_64, x86, arm64]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Download Windows Artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-windows-${{ matrix.arch }}
-          path: dist
-
-      - name: Install NSIS
-        run: choco install nsis.portable
-
-      - name: Build NSIS Installer
-        run: |
-          mkdir dist\nsis
-          copy package\windows\* dist\nsis\
-          copy dist\Impactor-windows-${{ matrix.arch }}-portable.exe dist\nsis\plumeimpactor.exe
-          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"$').Matches.Groups[1].Value
-          makensis /DAPPVERSION=$version dist\nsis\installer.nsi
-          move dist\nsis\installer.exe dist\Impactor-windows-${{ matrix.arch }}-setup.exe
-
-      - name: Upload Installer
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-windows-installer-${{ matrix.arch }}
-          path: dist/Impactor-windows-${{ matrix.arch }}-setup.exe
-
   build-macos-slices:
     strategy:
       matrix:
@@ -225,7 +143,7 @@ jobs:
   release:
     runs-on: ubuntu-24.04
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [build-linux, build-windows-installer, build-macos-universal]
+    needs: [build-linux, build-macos-universal]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -241,42 +159,6 @@ jobs:
           name: ${{ env.BINARY_NAME }}-linux-aarch64
           path: prepare/
 
-      - name: Download Windows x86_64 Artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-windows-x86_64
-          path: prepare/
-
-      - name: Download Windows x86_64 Installer Artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-windows-installer-x86_64
-          path: prepare/
-
-      - name: Download Windows arm64 Artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-windows-arm64
-          path: prepare/
-
-      - name: Download Windows arm64 Installer Artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-windows-installer-arm64
-          path: prepare/
-
-      - name: Download Windows x86 Artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-windows-x86
-          path: prepare/
-
-      - name: Download Windows x86 Installer Artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
-        with:
-          name: ${{ env.BINARY_NAME }}-windows-installer-x86
-          path: prepare/
-
       - name: Download MacOS Universal Artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
         with:
@@ -289,7 +171,6 @@ jobs:
           shopt -s globstar
           mv prepare/**/*.dmg upload/
           mv prepare/**/*.appimage upload/
-          mv prepare/**/*.exe upload/
           mv prepare/**/plumesign* upload/
 
       - name: Extract Version

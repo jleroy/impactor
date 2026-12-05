@@ -6,8 +6,6 @@ use auto_launcher::AutoLaunchBuilder;
 use auto_launcher::LinuxLaunchMode;
 #[cfg(target_os = "macos")]
 use auto_launcher::MacOSLaunchMode;
-#[cfg(target_os = "windows")]
-use auto_launcher::WindowsEnableMode;
 
 pub(crate) const TRAY_ONLY_ARG: &str = "--tray";
 
@@ -42,9 +40,6 @@ fn build_auto_launcher() -> Result<auto_launcher::AutoLaunch, String> {
 
     #[cfg(target_os = "macos")]
     builder.set_macos_launch_mode(MacOSLaunchMode::LaunchAgent);
-
-    #[cfg(target_os = "windows")]
-    builder.set_windows_enable_mode(WindowsEnableMode::CurrentUser);
 
     #[cfg(target_os = "linux")]
     builder.set_linux_launch_mode(LinuxLaunchMode::XdgAutostart);

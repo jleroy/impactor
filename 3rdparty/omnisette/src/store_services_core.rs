@@ -1,7 +1,5 @@
 #[cfg(target_os = "macos")]
 mod posix_macos;
-#[cfg(target_family = "windows")]
-mod posix_windows;
 
 use crate::AnisetteError;
 use crate::adi_proxy::{
@@ -375,9 +373,6 @@ unsafe fn __system_property_get(_name: *const c_char, value: *mut c_char) -> i32
     *value = '0' as c_char;
     return 1;
 }
-
-#[cfg(target_family = "windows")]
-use posix_windows::*;
 
 impl LoaderHelpers {
     pub fn setup_hooks() {

@@ -31,9 +31,6 @@ pub(crate) fn default_window_settings() -> window::Settings {
         ..Default::default()
     };
 
-    #[cfg(target_os = "windows")]
-    let platform_specific = window::settings::PlatformSpecific::default();
-
     window::Settings {
         // Sized to fit the installer screen (the tallest) without scrolling.
         size: iced::Size::new(575.0, 475.0),
@@ -58,13 +55,8 @@ fn load_window_icon() -> window::Icon {
 }
 
 pub fn get_data_path() -> PathBuf {
-    let base = if cfg!(windows) {
-        env::var("APPDATA").unwrap()
-    } else {
-        env::var("XDG_CONFIG_HOME").unwrap_or_else(|_| {
-            env::var("HOME").unwrap() + "/.config"
-        })
-    };
+    let base = env::var("XDG_CONFIG_HOME")
+        .unwrap_or_else(|_| env::var("HOME").unwrap() + "/.config");
 
     let dir = Path::new(&base).join("PlumeImpactor");
 
