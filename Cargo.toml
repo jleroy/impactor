@@ -1,23 +1,23 @@
 [workspace]
 resolver = "3"
 members = [
-    "apps/plumeimpactor",
-    "apps/plumesign", 
+    "apps/sideroad_app",
+    "apps/sideroad_cli",
     "3rdparty/decompress",
     "3rdparty/omnisette",
-    "crates/plume_core",
-    "crates/plume_gestalt", 
-    "crates/plume_store",
-    "crates/plume_utils",
+    "crates/sideroad_core",
+    "crates/sideroad_gestalt",
+    "crates/sideroad_store",
+    "crates/sideroad_utils",
 ]
-default-members = ["apps/plumeimpactor"]
+default-members = ["apps/sideroad_app"]
 
 [workspace.package]
 edition = "2024"
 version = "2.7.3"
 authors = ["C <claration@riseup.net>"]
 license = "MIT"
-repository = "https://github.com/claration/Impactor"
+repository = "https://github.com/jleroy/sideroad"
 
 # We use `opt-level = "s"` as it significantly reduces binary size.
 # We could then use the `#[optimize(speed)]` attribute for spot optimizations.

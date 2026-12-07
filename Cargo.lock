@@ -5306,130 +5306,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "plume_core"
-version = "2.7.3"
-dependencies = [
- "aes 0.9.0",
- "aes-gcm",
- "apple-codesign",
- "base64 0.22.1",
- "cbc 0.2.0",
- "goblin",
- "hex",
- "hmac 0.13.0",
- "log",
- "omnisette",
- "p12-keystore",
- "pbkdf2 0.13.0",
- "pem",
- "pem-rfc7468",
- "plist",
- "rand 0.8.6",
- "rcgen",
- "regex",
- "reqwest 0.13.3",
- "rsa",
- "rustls",
- "serde",
- "serde_json",
- "sha1 0.10.6",
- "sha2 0.11.0",
- "srp",
- "thiserror 2.0.18",
- "tokio",
- "uuid",
- "x509-certificate",
-]
-
-[[package]]
-name = "plume_gestalt"
-version = "2.7.3"
-
-[[package]]
-name = "plume_store"
-version = "2.7.3"
-dependencies = [
- "chrono",
- "plume_core",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "plume_utils"
-version = "2.7.3"
-dependencies = [
- "decompress",
- "flate2",
- "futures",
- "goblin",
- "idevice",
- "image",
- "log",
- "plist",
- "plume_core",
- "thiserror 2.0.18",
- "tokio",
- "uuid",
- "zip 8.6.0",
-]
-
-[[package]]
-name = "plumeimpactor"
-version = "2.7.3"
-dependencies = [
- "auto-launcher",
- "chrono",
- "current_locale",
- "env_logger",
- "futures",
- "iced",
- "idevice",
- "image",
- "log",
- "notify-rust",
- "objc2 0.6.4",
- "objc2-app-kit 0.3.2",
- "open",
- "plist",
- "plume_core",
- "plume_gestalt",
- "plume_store",
- "plume_utils",
- "rfd",
- "rust-i18n",
- "rustls",
- "single-instance",
- "thiserror 2.0.18",
- "tiny-skia",
- "tokio",
- "tray-icon",
- "uuid",
-]
-
-[[package]]
-name = "plumesign"
-version = "2.7.3"
-dependencies = [
- "anyhow",
- "clap",
- "dialoguer",
- "env_logger",
- "futures",
- "goblin",
- "idevice",
- "log",
- "plist",
- "plume_core",
- "plume_gestalt",
- "plume_store",
- "plume_utils",
- "rustls",
- "tokio",
-]
-
-[[package]]
 name = "png"
 version = "0.17.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6721,6 +6597,130 @@ name = "shlex"
 version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64"
+
+[[package]]
+name = "sideroad_app"
+version = "2.7.3"
+dependencies = [
+ "auto-launcher",
+ "chrono",
+ "current_locale",
+ "env_logger",
+ "futures",
+ "iced",
+ "idevice",
+ "image",
+ "log",
+ "notify-rust",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "open",
+ "plist",
+ "rfd",
+ "rust-i18n",
+ "rustls",
+ "sideroad_core",
+ "sideroad_gestalt",
+ "sideroad_store",
+ "sideroad_utils",
+ "single-instance",
+ "thiserror 2.0.18",
+ "tiny-skia",
+ "tokio",
+ "tray-icon",
+ "uuid",
+]
+
+[[package]]
+name = "sideroad_cli"
+version = "2.7.3"
+dependencies = [
+ "anyhow",
+ "clap",
+ "dialoguer",
+ "env_logger",
+ "futures",
+ "goblin",
+ "idevice",
+ "log",
+ "plist",
+ "rustls",
+ "sideroad_core",
+ "sideroad_gestalt",
+ "sideroad_store",
+ "sideroad_utils",
+ "tokio",
+]
+
+[[package]]
+name = "sideroad_core"
+version = "2.7.3"
+dependencies = [
+ "aes 0.9.0",
+ "aes-gcm",
+ "apple-codesign",
+ "base64 0.22.1",
+ "cbc 0.2.0",
+ "goblin",
+ "hex",
+ "hmac 0.13.0",
+ "log",
+ "omnisette",
+ "p12-keystore",
+ "pbkdf2 0.13.0",
+ "pem",
+ "pem-rfc7468",
+ "plist",
+ "rand 0.8.6",
+ "rcgen",
+ "regex",
+ "reqwest 0.13.3",
+ "rsa",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha1 0.10.6",
+ "sha2 0.11.0",
+ "srp",
+ "thiserror 2.0.18",
+ "tokio",
+ "uuid",
+ "x509-certificate",
+]
+
+[[package]]
+name = "sideroad_gestalt"
+version = "2.7.3"
+
+[[package]]
+name = "sideroad_store"
+version = "2.7.3"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "sideroad_core",
+ "tokio",
+]
+
+[[package]]
+name = "sideroad_utils"
+version = "2.7.3"
+dependencies = [
+ "decompress",
+ "flate2",
+ "futures",
+ "goblin",
+ "idevice",
+ "image",
+ "log",
+ "plist",
+ "sideroad_core",
+ "thiserror 2.0.18",
+ "tokio",
+ "uuid",
+ "zip 8.6.0",
+]
 
 [[package]]
 name = "signal-hook-registry"
