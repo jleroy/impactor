@@ -307,7 +307,13 @@ impl Signer {
                         app_group_ids.push(group_id.application_group);
                     }
 
-                    let default_group = format!("group.{}.{}", id, team_id);
+                    // The bundle identifier usually already contains the team ID
+                    // (see modify_bundle): don't append it a second time.
+                    let default_group = if id.split('.').any(|part| part == team_id.as_str()) {
+                        format!("group.{id}")
+                    } else {
+                        format!("group.{id}.{team_id}")
+                    };
                     if !app_group_ids.contains(&default_group) {
                         let default_group_id = session
                             .qh_ensure_app_group(&team_id, &default_group, &default_group)
