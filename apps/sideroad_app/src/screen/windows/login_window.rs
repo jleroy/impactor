@@ -199,7 +199,7 @@ impl LoginWindow {
     }
 
     fn view_login(&self) -> Element<'_, Message> {
-        let email_input = text_input("claration@riseup.net", &self.email)
+        let email_input = text_input("name@example.com", &self.email)
             .on_input(Message::EmailChanged)
             .padding(8)
             .width(Fill);
