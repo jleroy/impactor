@@ -1,7 +1,7 @@
 # Name of the app bundle (<APP_NAME>.app) and of its executable
 APP_NAME := Sideroad
 # Cargo binaries of the app and of the CLI
-APP_BIN := plumeimpactor
+APP_BIN := sideroad_app
 CLI_BIN := sideroad
 
 PROFILE ?= debug
