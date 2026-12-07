@@ -15,8 +15,17 @@ mod startup;
 mod subscriptions;
 mod tray;
 
-pub const APP_NAME: &str = "Impactor";
-pub const APP_NAME_VERSIONED: &str = concat!("Impactor", " - Version ", env!("CARGO_PKG_VERSION"));
+/// Name of the app, as a macro so that it can be used in `concat!`.
+macro_rules! app_name {
+    () => {
+        "Sideroad"
+    };
+}
+pub(crate) use app_name;
+
+pub const APP_NAME: &str = app_name!();
+pub const APP_BUNDLE_ID: &str = "fr.harrycow.Sideroad";
+pub const APP_NAME_VERSIONED: &str = concat!(app_name!(), " - Version ", env!("CARGO_PKG_VERSION"));
 
 fn main() -> iced::Result {
     env_logger::init();
@@ -48,8 +57,8 @@ fn main() -> iced::Result {
     };
 
     // For notifications on macOS.
-    notify_rust::get_bundle_identifier_or_default("Impactor");
-    notify_rust::set_application("dev.khcrysalis.PlumeImpactor").ok();
+    notify_rust::get_bundle_identifier_or_default(APP_NAME);
+    notify_rust::set_application(APP_BUNDLE_ID).ok();
 
     let (_daemon_handle, connected_devices) = spawn_refresh_daemon();
     screen::set_refresh_daemon_devices(connected_devices);

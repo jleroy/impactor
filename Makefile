@@ -1,9 +1,16 @@
-ID := dev.khcrysalis.PlumeImpactor
+# Name of the app bundle (<APP_NAME>.app) and of its executable
+APP_NAME := Sideroad
+# Cargo binaries of the app and of the CLI
+APP_BIN := plumeimpactor
+CLI_BIN := sideroad
+
 PROFILE ?= debug
 PREFIX ?= /usr/local
 APPDIR ?= /Applications
 
 BUNDLE ?= 0
+
+APP_BUNDLE := dist/$(APP_NAME).app
 
 clean:
 	@rm -rf ./dist
@@ -12,20 +19,20 @@ clean:
 macos:
 	@mkdir -p dist
 	@cargo build --bins --workspace --$(PROFILE)
-	@cp target/$(PROFILE)/plumeimpactor dist/plumeimpactor
-	@cp target/$(PROFILE)/plumesign dist/plumesign
+	@cp target/$(PROFILE)/$(APP_BIN) dist/$(APP_BIN)
+	@cp target/$(PROFILE)/$(CLI_BIN) dist/$(CLI_BIN)
 ifeq ($(BUNDLE),1)
-	@cp -R package/macos/Impactor.app dist/Impactor.app
-	@cp dist/plumeimpactor dist/Impactor.app/Contents/MacOS/Impactor
-	@chmod +x dist/Impactor.app/Contents/MacOS/Impactor
-	@strip dist/Impactor.app/Contents/MacOS/Impactor
+	@cp -R package/macos/$(APP_NAME).app $(APP_BUNDLE)
+	@cp dist/$(APP_BIN) $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
+	@chmod +x $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
+	@strip $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
 	@VERSION=$$(awk '/\[workspace.package\]/,/^$$/' Cargo.toml | sed -nE 's/version *= *"([^"]*)".*/\1/p'); \
-		/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $$VERSION" ./dist/Impactor.app/Contents/Info.plist; \
-		/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $$VERSION" ./dist/Impactor.app/Contents/Info.plist
+		/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $$VERSION" $(APP_BUNDLE)/Contents/Info.plist; \
+		/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $$VERSION" $(APP_BUNDLE)/Contents/Info.plist
 endif
 
 install:
-	@rm -rf $(APPDIR)/Impactor.app
-	@cp -R ./dist/Impactor.app $(APPDIR)/Impactor.app
+	@rm -rf $(APPDIR)/$(APP_NAME).app
+	@cp -R $(APP_BUNDLE) $(APPDIR)/$(APP_NAME).app
 	@mkdir -p $(PREFIX)/bin
-	@install -m 755 ./dist/plumesign $(PREFIX)/bin/plumesign
+	@install -m 755 ./dist/$(CLI_BIN) $(PREFIX)/bin/$(CLI_BIN)

@@ -7,7 +7,7 @@ pub mod sign;
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "plumesign",
+    name = "sideroad",
     author,
     version,
     about = "iOS code signing and inspection tool",

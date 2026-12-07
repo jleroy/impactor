@@ -6,6 +6,10 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[[bin]]
+name = "sideroad"
+path = "src/main.rs"
+
 [dependencies]
 idevice.workspace = true
 plist.workspace = true

@@ -704,7 +704,7 @@ impl Impactor {
                                                     e
                                                 );
                                                 notify_rust::Notification::new()
-                                                    .summary("Impactor")
+                                                    .summary(crate::APP_NAME)
                                                     .body(&format!(
                                                         "Failed to refresh {} for {}: {}",
                                                         app.name.as_deref().unwrap_or("???"),
@@ -1002,7 +1002,7 @@ impl Impactor {
     }
 
     fn cleanup_package_stage(installer: &package::PackageScreen) {
-        if std::env::var("PLUME_DELETE_AFTER_FINISHED").is_ok() {
+        if std::env::var("SIDEROAD_DELETE_AFTER_FINISHED").is_ok() {
             return;
         }
         if let Some(package) = installer.selected_package.clone() {

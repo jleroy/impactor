@@ -121,7 +121,7 @@ pub async fn get_authenticated_account() -> Result<DeveloperSession> {
         .selected_account()
         .ok_or_else(|| {
             anyhow::anyhow!(
-                "No account selected. Please login first using 'plumesign account login'"
+                "No account selected. Please login first using 'sideroad account login'"
             )
         })?
         .clone();

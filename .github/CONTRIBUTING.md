@@ -43,7 +43,7 @@ You need:
 # Building / testing GUI
 cargo run --bin plumeimpactor
 # Building / texting CLI
-cargo run --bin plumesign -- <args>
+cargo run --bin sideroad -- <args>
 ```
 
 Extra requirements are shown below for building if you don't have these already, and trust me, it is convoluted.
