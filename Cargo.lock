@@ -1770,7 +1770,7 @@ checksum = "a4ae5f15dda3c708c0ade84bfee31ccab44a3da4f88015ed22f63732abe300c8"
 
 [[package]]
 name = "decompress"
-version = "2.7.3"
+version = "0.6.0"
 dependencies = [
  "ar",
  "bzip2",
@@ -4889,7 +4889,7 @@ dependencies = [
 
 [[package]]
 name = "omnisette"
-version = "2.7.3"
+version = "0.1.0"
 dependencies = [
  "android-loader",
  "anyhow",
@@ -6600,7 +6600,7 @@ checksum = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64"
 
 [[package]]
 name = "sideroad_app"
-version = "2.7.3"
+version = "1.0.0"
 dependencies = [
  "auto-launcher",
  "chrono",
@@ -6633,7 +6633,7 @@ dependencies = [
 
 [[package]]
 name = "sideroad_cli"
-version = "2.7.3"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -6654,7 +6654,7 @@ dependencies = [
 
 [[package]]
 name = "sideroad_core"
-version = "2.7.3"
+version = "1.0.0"
 dependencies = [
  "aes 0.9.0",
  "aes-gcm",
@@ -6690,11 +6690,11 @@ dependencies = [
 
 [[package]]
 name = "sideroad_gestalt"
-version = "2.7.3"
+version = "1.0.0"
 
 [[package]]
 name = "sideroad_store"
-version = "2.7.3"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "serde",
@@ -6705,7 +6705,7 @@ dependencies = [
 
 [[package]]
 name = "sideroad_utils"
-version = "2.7.3"
+version = "1.0.0"
 dependencies = [
  "decompress",
  "flate2",

@@ -14,8 +14,8 @@ default-members = ["apps/sideroad_app"]
 
 [workspace.package]
 edition = "2024"
-version = "2.7.3"
-authors = ["C <claration@riseup.net>"]
+version = "1.0.0"
+authors = ["Jonathan Leroy"]
 license = "MIT"
 repository = "https://github.com/jleroy/sideroad"
 

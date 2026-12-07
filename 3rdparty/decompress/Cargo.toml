@@ -1,7 +1,7 @@
 [package]
 name = "decompress"
 edition.workspace = true
-version.workspace = true
+version = "0.6.0"
 # Fork of decompress 0.6.0 (see README.md); keeps the upstream author and license
 authors = ["Dotan Nahum <dotan@rng0.io>"]
 license = "Apache-2.0"
