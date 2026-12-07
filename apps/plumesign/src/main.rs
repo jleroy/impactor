@@ -1,10 +1,5 @@
 mod commands;
 
-use std::{
-    env, fs,
-    path::{Path, PathBuf},
-};
-
 use clap::Parser;
 use commands::{Cli, Commands};
 
@@ -22,15 +17,4 @@ async fn main() -> anyhow::Result<()> {
     }
 
     Ok(())
-}
-
-pub fn get_data_path() -> PathBuf {
-    let base =
-        env::var("XDG_CONFIG_HOME").unwrap_or_else(|_| env::var("HOME").unwrap() + "/.config");
-
-    let dir = Path::new(&base).join("PlumeImpactor");
-
-    fs::create_dir_all(&dir).ok();
-
-    dir
 }

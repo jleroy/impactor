@@ -4,14 +4,12 @@ use anyhow::Result;
 use clap::Args;
 
 use plume_core::{CertificateIdentity, MobileProvision};
+use plume_store::get_data_path;
 use plume_utils::{Bundle, Package, Signer, SignerMode, SignerOptions};
 
-use crate::{
-    commands::{
-        account::{get_authenticated_account, teams},
-        device::select_device,
-    },
-    get_data_path,
+use crate::commands::{
+    account::{get_authenticated_account, teams},
+    device::select_device,
 };
 
 #[derive(Debug, Args)]

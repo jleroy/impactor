@@ -3,7 +3,7 @@ use iced::{Center, Color, Element, Task};
 use rust_i18n::t;
 
 use crate::appearance;
-use crate::defaults::get_data_path;
+use plume_store::get_data_path;
 use plume_utils::{Device, SignerAppReal};
 use std::collections::HashMap;
 

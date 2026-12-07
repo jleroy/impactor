@@ -122,7 +122,7 @@ impl LoginWindow {
             }
             Message::LoginSuccess(account) => {
                 self.login_error = None;
-                let path = crate::defaults::get_data_path().join("accounts.json");
+                let path = plume_store::get_data_path().join("accounts.json");
 
                 if let Ok(mut store) = tokio::runtime::Runtime::new()
                     .unwrap()
@@ -346,7 +346,7 @@ impl LoginWindow {
                         .unwrap();
 
                     let anisette_config = AnisetteConfiguration::default()
-                        .set_configuration_path(crate::defaults::get_data_path());
+                        .set_configuration_path(plume_store::get_data_path());
 
                     let account_result = rt.block_on(Account::login(
                         || Ok((email_clone.clone(), password.clone())),

@@ -7,10 +7,8 @@ use chrono::Utc;
 use plume_core::{
     AnisetteConfiguration, CertificateIdentity, MobileProvision, developer::DeveloperSession,
 };
-use plume_store::{AccountStore, RefreshDevice};
+use plume_store::{AccountStore, RefreshDevice, get_data_path};
 use plume_utils::{Bundle, Device, Signer, SignerMode, SignerOptions};
-
-use crate::defaults::get_data_path;
 
 pub type ConnectedDevices = Arc<Mutex<HashMap<String, Device>>>;
 

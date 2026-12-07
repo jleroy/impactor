@@ -3,10 +3,8 @@ use idevice::usbmuxd::{UsbmuxdConnection, UsbmuxdListenEvent};
 use std::sync::Arc;
 use tray_icon::{TrayIconEvent, menu::MenuEvent};
 
-use crate::{
-    defaults::get_data_path,
-    screen::{Message, general},
-};
+use crate::screen::{Message, general};
+use plume_store::get_data_path;
 use plume_utils::{Bundle, Device, PlistInfoTrait};
 
 pub(crate) fn device_listener() -> Subscription<Message> {
@@ -288,7 +286,7 @@ pub(crate) async fn run_installation(
                 account.adsid().clone(),
                 account.xcode_gs_token().clone(),
                 AnisetteConfiguration::default()
-                    .set_configuration_path(crate::defaults::get_data_path()),
+                    .set_configuration_path(get_data_path()),
             )
             .await
             .map_err(|e| e.to_string())?;
@@ -320,7 +318,7 @@ pub(crate) async fn run_installation(
             };
             let identity = CertificateIdentity::new_with_session(
                 &session,
-                crate::defaults::get_data_path(),
+                get_data_path(),
                 None,
                 team_id,
                 false,
@@ -553,7 +551,7 @@ pub(crate) async fn export_certificate(account: plume_store::GsaAccount) -> Resu
     let session = DeveloperSession::new(
         account.adsid().clone(),
         account.xcode_gs_token().clone(),
-        AnisetteConfiguration::default().set_configuration_path(crate::defaults::get_data_path()),
+        AnisetteConfiguration::default().set_configuration_path(get_data_path()),
     )
     .await
     .map_err(|e| e.to_string())?;
@@ -582,7 +580,7 @@ pub(crate) async fn export_certificate(account: plume_store::GsaAccount) -> Resu
     let mut on_certificate_reset = crate::certificate_reset::confirm;
     let identity = CertificateIdentity::new_with_session(
         &session,
-        crate::defaults::get_data_path(),
+        get_data_path(),
         None,
         team_id,
         true,
@@ -596,7 +594,7 @@ pub(crate) async fn export_certificate(account: plume_store::GsaAccount) -> Resu
     };
 
     let archive_path =
-        crate::defaults::get_data_path().join(format!("{}_certificate.p12", team_id));
+        get_data_path().join(format!("{}_certificate.p12", team_id));
     tokio::fs::write(&archive_path, p12_data)
         .await
         .map_err(|e| e.to_string())?;
@@ -629,7 +627,7 @@ pub(crate) async fn fetch_teams(
     let session = DeveloperSession::new(
         account.adsid().clone(),
         account.xcode_gs_token().clone(),
-        AnisetteConfiguration::default().set_configuration_path(crate::defaults::get_data_path()),
+        AnisetteConfiguration::default().set_configuration_path(get_data_path()),
     )
     .await
     .map_err(|e| e.to_string())?;

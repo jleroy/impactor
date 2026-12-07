@@ -8,7 +8,7 @@ use dialoguer::Select;
 use plume_core::{AnisetteConfiguration, auth::Account, developer::DeveloperSession};
 use plume_store::AccountStore;
 
-use crate::get_data_path;
+use plume_store::get_data_path;
 
 #[derive(Debug, Args)]
 #[command(arg_required_else_help = true)]

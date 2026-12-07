@@ -148,7 +148,7 @@ impl Impactor {
     }
 
     fn init_account_store_sync() -> AccountStore {
-        let path = defaults::get_data_path().join("accounts.json");
+        let path = plume_store::get_data_path().join("accounts.json");
         AccountStore::load_sync(&Some(path)).unwrap_or_default()
     }
 

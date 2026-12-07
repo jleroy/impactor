@@ -6,11 +6,11 @@ const RELAUNCH_PORT_FILE: &str = "relaunch.port";
 const SINGLE_INSTANCE_FILE: &str = "single-instance.lock";
 
 fn relaunch_port_path() -> std::path::PathBuf {
-    crate::defaults::get_data_path().join(RELAUNCH_PORT_FILE)
+    plume_store::get_data_path().join(RELAUNCH_PORT_FILE)
 }
 
 pub(crate) fn single_instance_key() -> String {
-    crate::defaults::get_data_path()
+    plume_store::get_data_path()
         .join(SINGLE_INSTANCE_FILE)
         .to_string_lossy()
         .into_owned()
