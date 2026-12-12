@@ -1,8 +1,5 @@
 /dist
-/tests
 /target
-/upload
 
 *.DS_Store
 state.plist
-.zsign_cache
